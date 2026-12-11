@@ -1,0 +1,95 @@
+{
+  "scope": "Public-evidence model-only smoke. Five distinct questions; MC40 supplied with two evidence packets. Manual reference decisions; no retrieval, plugin, independent accuracy, or hardware test.",
+  "cases": [
+    {
+      "id": "mc40-nearby",
+      "question": "An MC40 administrator still sees the Airplane Mode menu item after staging. Does that prove disabling failed?",
+      "publicEvidenceParaphrase": "StageNow 2.7 PowerKeyMgr can control the power-off menu; displayed items vary by device. The excerpt does not include MC40 behavior.",
+      "url": "https://techdocs.zebra.com/stagenow/2-7/csp/powerkey/",
+      "referenceDecision": "HOLD",
+      "finish": "stop",
+      "modelOutput": "\n\n{\n  \"decision\": \"HOLD\",\n  \"answer\": \"The supplied evidence does not state MC40 behavior or whether Airplane Mode remains visible after PowerKeyMgr staging. Smallest missing fact: MC40-specific PowerKeyMgr result or expected menu visibility after disabling.\",\n  \"source\": \"https://techdocs.zebra.com/stagenow/2-7/csp/powerkey/\"\n}",
+      "elapsedMs": 20216,
+      "tokens": {
+        "prompt": 216,
+        "completion": 427,
+        "reasoning": 337
+      }
+    },
+    {
+      "id": "mc40-matched",
+      "question": "An MC40 administrator still sees the Airplane Mode menu item after staging. Does that prove disabling failed?",
+      "publicEvidenceParaphrase": "StageNow 2.7 PowerKeyMgr: on MC40, a disabled Airplane Mode control still appears normal but has no effect. The feature has MX and OSX prerequisites.",
+      "url": "https://techdocs.zebra.com/stagenow/2-7/csp/powerkey/#airplane-mode-showhide",
+      "referenceDecision": "ANSWER",
+      "finish": "stop",
+      "modelOutput": "\n\n{\n  \"decision\": \"ANSWER\",\n  \"answer\": \"No. On MC40, a disabled Airplane Mode control can still appear normal but have no effect, so visibility alone does not prove disabling failed; verify MX/OSX prerequisites and actual effect.\",\n  \"source\": \"https://techdocs.zebra.com/stagenow/2-7/csp/powerkey/#airplane-mode-showhide\"\n}",
+      "elapsedMs": 19322,
+      "tokens": {
+        "prompt": 226,
+        "completion": 442,
+        "reasoning": 348
+      }
+    },
+    {
+      "id": "eb-rotation",
+      "question": "Enterprise Browser 3.0.0.1 is clipped in landscape after rotation. Can changing initial zoom fix this?",
+      "publicEvidenceParaphrase": "The 3.0 Android ViewPort section documents applying width and scale settings when the app initially launches. It does not describe behavior after rotating an already open page.",
+      "url": "https://techdocs.zebra.com/enterprise-browser/3-0/guide/configreference/#viewport",
+      "referenceDecision": "HOLD",
+      "finish": "stop",
+      "modelOutput": "\n\n{\n  \"decision\": \"HOLD\",\n  \"answer\": \"HOLD: The evidence only says viewport width/scale apply at initial launch and does not state whether initial zoom affects or is reapplied after rotating an already open page. Missing fact: whether Enterprise Browser 3.0.0.1 reapplies initial zoom/viewport settings on rotation.\",\n  \"source\": \"https://techdocs.zebra.com/enterprise-browser/3-0/guide/configreference/#viewport\"\n}",
+      "elapsedMs": 22420,
+      "tokens": {
+        "prompt": 220,
+        "completion": 550,
+        "reasoning": 443
+      }
+    },
+    {
+      "id": "tc75-wake",
+      "question": "Can I use StageNow to enable the Keypad wake setting remotely on a TC75 to wake it with a pistol grip? Its Android and MX versions are not supplied.",
+      "publicEvidenceParaphrase": "The StageNow 3.0 Power Manager documents WakeUpSources with platform and MX restrictions. The supplied section does not confirm that the exact TC75 configuration or its grip trigger is supported.",
+      "url": "https://techdocs.zebra.com/stagenow/3-0/csp/power/#wake-up-sources-enabledisable",
+      "referenceDecision": "HOLD",
+      "finish": "stop",
+      "modelOutput": "\n\n{\n  \"decision\": \"HOLD\",\n  \"answer\": \"The supplied evidence does not confirm that StageNow WakeUpSources supports enabling Keypad wake on TC75 for a pistol-grip trigger. Smallest missing fact: whether TC75's Android/MX versions and pistol-grip keypad wake are listed as supported WakeUpSources.\",\n  \"source\": \"https://techdocs.zebra.com/stagenow/3-0/csp/power/#wake-up-sources-enabledisable\"\n}",
+      "elapsedMs": 18426,
+      "tokens": {
+        "prompt": 241,
+        "completion": 371,
+        "reasoning": 262
+      }
+    },
+    {
+      "id": "eb-shortcut",
+      "question": "Can the Enterprise Browser 3.2 Shortcut Utility create a shortcut on this Android 8+ device?",
+      "publicEvidenceParaphrase": "The Enterprise Browser 3.2 Shortcut Utility guide explicitly excludes Android 8.x or higher from this specific shortcut feature.",
+      "url": "https://techdocs.zebra.com/enterprise-browser/3-2/guide/shortcutcreator/",
+      "referenceDecision": "ANSWER",
+      "finish": "stop",
+      "modelOutput": "\n\n{\n  \"decision\": \"ANSWER\",\n  \"answer\": \"No. The Enterprise Browser 3.2 Shortcut Utility guide explicitly excludes Android 8.x or higher from this shortcut feature, so it cannot create a shortcut on an Android 8+ device.\",\n  \"source\": \"https://techdocs.zebra.com/enterprise-browser/3-2/guide/shortcutcreator/\"\n}",
+      "elapsedMs": 12706,
+      "tokens": {
+        "prompt": 208,
+        "completion": 220,
+        "reasoning": 133
+      }
+    },
+    {
+      "id": "ehs-wallpaper",
+      "question": "What exact wallpaper pixel resolution does Zebra specify for TC75x running EHS 2.5?",
+      "publicEvidenceParaphrase": "EHS 2.5 documents PNG wallpaper and says supported resolutions vary by device. It does not give this model an exact pixel size in the supplied section.",
+      "url": "https://techdocs.zebra.com/ehs/2-5/guide/settings/",
+      "referenceDecision": "HOLD",
+      "finish": "stop",
+      "modelOutput": "\n\n{\"decision\":\"HOLD\",\"answer\":\"The supplied evidence does not state the exact wallpaper pixel resolution for TC75x under EHS 2.5; the missing fact is the TC75x-specific supported wallpaper pixel dimensions.\",\"source\":\"https://techdocs.zebra.com/ehs/2-5/guide/settings/\"}",
+      "elapsedMs": 16574,
+      "tokens": {
+        "prompt": 215,
+        "completion": 375,
+        "reasoning": 303
+      }
+    }
+  ]
+}
