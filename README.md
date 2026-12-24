@@ -1,34 +1,35 @@
-# Zebra TechDocs Research Harness
+# Zebra TechDocs Assistant (`v0.60.0`)
 
-**Review a public developer question against the right version of TechDocs.** The extension collects evidence and prepares a reviewable draft. It does not publish answers or change Zebra documentation.
+**Explore verified Zebra TechDocs examples, run instant guide checks with no AI key required, and draft cited replies from version-specific documentation.** The extension operates locally in Chrome or Firefox (`$0/month` browser-local storage — no separate database or server required). It does not publish answers or edit official Zebra documentation.
 
 [Extension guide and screenshots](https://1235357.github.io/zebra-public-site-archive/extension.html) · [Read the research report](https://1235357.github.io/zebra-public-site-archive/) · [Report and case data source](https://github.com/1235357/zebra-public-site-archive)
 
 <img src="figures/extension-data-boundary.svg" alt="What stays in Chrome, what goes to the configured provider, and what a reviewer exports" width="860">
 
-## Start with one public case
+## Start immediately (no AI key required)
 
-1. Use Chrome 120 or later in a test profile permitted by your organization. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, then select this repository’s [`src/`](src/) folder. The [frozen evaluation ZIP](techdocs-research-harness-v0.56.0-cws.zip) contains the same bytes as the released source files.
-2. Open the extension and select **Open Full Tab**. Load the bundled public corpus to inspect the interface, or select your public forum question and versioned guide.
-3. For a new analysis, use your organization’s approved provider, run **Probe /v1/models**, review the public-data notice, and start. Never enter internal support material or customer secrets.
-4. Open a citation, confirm the edition and wording, and review any missing facts. Export the supported draft when ready; keep uncertain cases open.
+1. Use Chrome `120+` in a test profile permitted by your organization. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select this repository’s [`src/`](src/) folder (or unzip [`techdocs-research-harness-v0.60.0-cws.zip`](techdocs-research-harness-v0.60.0-cws.zip), which holds the exact same 41 files byte-for-byte).
+2. Open **Zebra TechDocs Assistant** in the side panel (or click **↗ Full View** / press `Alt+Shift+H` for a full tab). The built-in **6-Case Verified Sample Study** loads automatically in memory with zero network calls.
+3. Click **Quick Guide Check (No Key)** on **Ask & Audit** to run four instant deterministic checks (symbol-name mismatch, edition-banner mismatch, unpinned `latest` cross-link, and upload/source direction conflict) on an open Zebra TechDocs tab or either built-in sample (`StageNow 5.4` or `DataWedge 15.0`), then copy the writer checklist.
+4. Explore the curved 3D **Knowledge Map** (Quick-Jump dropdown + inline before/after wording diffs) and **Report & Replies** (three executive takeaways, clear `1 + 4 + 1 = 6` totals, ready replies, expandable quotes, and HTML/Markdown/CSV/Excel/JSON exports).
+5. For a **new live analysis**, open **Settings**, enter your organization-approved **Google Gemini** or **OpenAI** API key (stored in temporary browser memory only), click **Test Connection**, check the public-source confirmation box above the start button on **Ask & Audit**, and run your question or forum audit. Never enter internal support tickets or customer secrets.
 
-| Follow the run | Check the evidence before export |
+| Interactive 3D Knowledge Map & Diffs | Verbatim Source Quote Inspector |
 | :--- | :--- |
-| [![Run overview showing pipeline and log](screenshots/screenshot-2-zero-url-scout-1280x800.png)](screenshots/screenshot-2-zero-url-scout-1280x800.png) | [![Citation inspector showing a quoted guide passage](screenshots/screenshot-5-quote-provenance-1280x800.png)](screenshots/screenshot-5-quote-provenance-1280x800.png) |
-| Use the active stage and event log to see what is waiting. | Read the cited phrase in context and confirm the version. |
- 
-[Open the example case and export screen](screenshots/screenshot-4-outcome-b-cases-1280x800.png). These are the browser interface captures used for the store listing; completed-result screens show recorded examples, not a current live analysis or device test.
+| [![Curved 3D Knowledge Map with Quick-Jump selector and inline before/after wording diff](screenshots/screenshot-2-zero-url-scout-1280x800.png)](screenshots/screenshot-2-zero-url-scout-1280x800.png) | [![Citation inspector modal highlighting verbatim StageNow 5.4 documentation text](screenshots/screenshot-5-quote-provenance-1280x800.png)](screenshots/screenshot-5-quote-provenance-1280x800.png) |
+| Orbit the constellation, jump to any question, and inspect before/after wording diffs inline. | Read every quoted phrase in context and verify the exact version before replying. |
 
-## What you maintain
+Also see [`screenshots/console.png`](screenshots/console.png) (`Ask & Audit` + `Quick Guide Check`), [`screenshots/archived-run-overview.png`](screenshots/archived-run-overview.png) (`60-Second Summary`), and [`screenshots/screenshot-4-outcome-b-cases-1280x800.png`](screenshots/screenshot-4-outcome-b-cases-1280x800.png) (`Page 1/2` case cards). All captures show the built-in 6-case verified sample study, not a live model run or device test.
 
-- No separate database. Workspace and run state use local browser storage. Export a backup if you need to keep it.
-- A new analysis needs a supported provider and optional permissions for the relevant source and model hosts. Inference charges and access depend on your provider.
-- If no supported source or relevant edition is available, hold the draft. Exporting a draft does not make it a documented fix.
-- [Chrome Web Store listing](https://chromewebstore.google.com/detail/techdocs-research-harness/fkjggallnfglobmgnmcjhhpbabpcdnbp) · Store installation not independently verified in this handoff.
+## Security, storage & scope
+
+- **$0/month browser-local storage:** No separate database or backend server; export a JSON backup from **Settings** anytime.
+- **Zero-wildcard HTTPS-only store manifest:** Optional host permissions are restricted strictly to `techdocs.zebra.com`, `developer.zebra.com`, `generativelanguage.googleapis.com`, and `api.openai.com`.
+- **RAM-only API keys:** Optional keys live strictly in temporary browser session memory and are excluded from all exports.
+- [Chrome Web Store listing](https://chromewebstore.google.com/detail/techdocs-research-harness/fkjggallnfglobmgnmcjhhpbabpcdnbp) · Review pending; store installation has not yet been independently confirmed.
 
 ## Source map
 
-[`src/manifest.json`](src/manifest.json) declares permissions. [`src/harness.html`](src/harness.html) and [`src/console-ui.mjs`](src/console-ui.mjs) define the console. [`src/agent-orchestrator.mjs`](src/agent-orchestrator.mjs) coordinates the research stages. [`figures/`](figures/) has editable Draw.io sources as well as SVGs.
+[`src/manifest.json`](src/manifest.json) declares permissions. [`src/harness.html`](src/harness.html), [`src/console.css`](src/console.css), and [`src/console-ui.mjs`](src/console-ui.mjs) define the 4-view interface. [`src/showcase-run.mjs`](src/showcase-run.mjs) ships the built-in 6-case verified sample study. [`src/doc-linter.mjs`](src/doc-linter.mjs) runs the four zero-key writer checks. [`src/universe-model.mjs`](src/universe-model.mjs) and [`src/universe-canvas.mjs`](src/universe-canvas.mjs) power the curved 3D Knowledge Map. [`src/agent-orchestrator.mjs`](src/agent-orchestrator.mjs) coordinates live multi-stage runs. [`figures/`](figures/) contains editable Draw.io diagrams and SVGs.
 
-See [LICENSE](LICENSE) for the source license. Zebra product and documentation names belong to their respective owners.
+Independent student research — not official Zebra documentation. See [LICENSE](LICENSE) for the source license. Zebra product and documentation names belong to their respective owners.

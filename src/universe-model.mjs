@@ -1,0 +1,1090 @@
+// Pure data projection, plain-English formatters, display sanitizer, and 3D Knowledge Map
+// graph builder for Zebra TechDocs Assistant v0.60.0.
+// Zero DOM, zero Canvas, zero window globals — safe in browsers, workers, and Node tests.
+
+import {
+  ALLOWED_PRODUCTS,
+  computeEffectiveCaseDisposition,
+  isAdHocSourceUrl,
+  synthesizeCrossCasePatterns,
+} from './domain-skills.mjs';
+
+export const HUMAN_PRODUCT_LABELS = Object.freeze({
+  datawedge: 'DataWedge',
+  stagenow: 'StageNow',
+  'enterprise-browser': 'Enterprise Browser',
+  'emdk-for-android': 'EMDK for Android',
+  'emdk-for-xamarin': 'EMDK for .NET / Xamarin',
+  ehs: 'Enterprise Home Screen',
+});
+
+export const HUMAN_PIPELINE_STEPS = Object.freeze([
+  Object.freeze({
+    id: 'read',
+    index: 1,
+    label: 'Read Questions',
+    activeVerb: 'Reading public questions...',
+    stages: Object.freeze(['PLANNER', 'COLLECTOR']),
+  }),
+  Object.freeze({
+    id: 'find',
+    index: 2,
+    label: 'Find Official Guides',
+    activeVerb: 'Finding official Zebra guides...',
+    stages: Object.freeze(['TECHDOCS_SCOUT']),
+  }),
+  Object.freeze({
+    id: 'match',
+    index: 3,
+    label: 'Match Exact Versions',
+    activeVerb: 'Matching exact product versions...',
+    stages: Object.freeze(['RETRIEVER']),
+  }),
+  Object.freeze({
+    id: 'verify',
+    index: 4,
+    label: 'Verify Citations',
+    activeVerb: 'Verifying every quote independently...',
+    stages: Object.freeze(['ANALYST', 'GOLDFISH_REVIEWER', 'QUALITY_GATE']),
+  }),
+  Object.freeze({
+    id: 'write',
+    index: 5,
+    label: 'Write Summary',
+    activeVerb: 'Writing plain-English summary and replies...',
+    stages: Object.freeze(['PATTERN_ANALYST', 'WRITER']),
+  }),
+]);
+
+export const BANNED_VISIBLE_JARGON = Object.freeze([
+  'Ralph-Loop',
+  'Ralph Loop',
+  'RALPH-GATE',
+  'Goldfish',
+  '9-Role',
+  'Legion',
+  'IndexedDB',
+  'DOCUMENTATION_REVIEW_CANDIDATE',
+  'NO_CHANGE_CANDIDATE',
+  'NO_CHANGE',
+  'FRAGMENTED_MULTI_PAGE',
+  'DIRECT_AND_COMPLETE',
+  'INSUFFICIENT_EVIDENCE',
+  'COMPLETED_PENDING_HUMAN_REVIEW',
+  'OUTCOME_UNKNOWN',
+  'TECHDOCS_SCOUT',
+  'GOLDFISH_REVIEWER',
+  'QUALITY_GATE',
+  'PATTERN_ANALYST',
+  'Hooks Fired',
+  'Outcome A',
+  'Outcome B',
+  'Outcome 1',
+  'Outcome 2',
+  'L1 Support',
+  'L1 Triage',
+  'Negative Control',
+  'Tab Radar',
+  '[ APPEARANCE ]',
+  'emdk-for-xamarin',
+  'enterprise-browser',
+]);
+
+export const BANNED_VISIBLE_ACRONYMS = Object.freeze([
+  'IDB',
+  'BYOK',
+  'SPR',
+  'WAF',
+  'MV3',
+  'CSP',
+  'EGM',
+  'URN',
+  'FNV-1a',
+  'L1',
+]);
+
+export const BANNED_CHROME_ABBREVIATIONS = Object.freeze(['SW', 'KB', 'MG', 'FR']);
+
+const ALL_LENSES = Object.freeze(['all', 'fixes', 'ready', 'guides', 'patterns']);
+
+export function formatHumanDisposition(disposition) {
+  switch (String(disposition || '').trim()) {
+    case 'DOCUMENTATION_REVIEW_CANDIDATE':
+      return {
+        key: 'fixes',
+        label: 'Suggested Doc Fix',
+        tone: 'warn',
+        color: '#a84a28',
+        shortAction: 'Suggest clearer wording',
+      };
+    case 'NO_CHANGE_CANDIDATE':
+      return {
+        key: 'ready',
+        label: 'Docs Already Clear',
+        tone: 'ok',
+        color: '#1f6354',
+        shortAction: 'Leave current TechDocs page unchanged',
+      };
+    case 'UNRESOLVED':
+      return {
+        key: 'info',
+        label: 'Needs Device Info',
+        tone: 'neutral',
+        color: '#8c5a18',
+        shortAction: 'Ask for device or version details first',
+      };
+    default:
+      return {
+        key: 'analyzing',
+        label: 'Analyzing',
+        tone: 'info',
+        color: '#002fa7',
+        shortAction: 'Checking official guides',
+      };
+  }
+}
+
+export function formatHumanRunStatus(status) {
+  switch (String(status || '').trim()) {
+    case 'RUNNING':
+      return { label: 'Analyzing...', tone: 'info' };
+    case 'PAUSED':
+      return { label: 'Paused', tone: 'warn' };
+    case 'COMPLETED_PENDING_HUMAN_REVIEW':
+      return { label: 'Review Ready', tone: 'ok' };
+    case 'FAILED':
+    case 'INTERRUPTED_NEEDS_DECISION':
+    case 'STOPPED_INSUFFICIENT_EVIDENCE':
+    case 'STOPPED_BUDGET_REACHED':
+    case 'CANCELLED':
+      return { label: 'Needs Attention', tone: 'danger' };
+    default:
+      return { label: 'Ready', tone: 'neutral' };
+  }
+}
+
+const DISPLAY_SANITIZE_RULES = Object.freeze([
+  // Synthetic URN references
+  [/urn:zebra-adhoc:[A-Za-z0-9_-]+/gi, 'Single Question'],
+  // Multi-word jargon phrases (longest first)
+  [/Ad-Hoc\s+L1\s*\/\s*Developer\s+Question/gi, 'Single Question'],
+  [/9-Role\s+Legion/gi, 'multi-step check'],
+  [/9-Role/gi, 'multi-step'],
+  [/\bLegion\b/gi, 'assistant'],
+  [/Ralph-Loop|Ralph\s+Loop|RALPH-GATE/gi, 'extra verification pass'],
+  [/stateless\s+Goldfish(?:\s+Reviewer)?/gi, 'independent check'],
+  [/Goldfish(?:\s+Reviewer)?/gi, 'independent check'],
+  [/IndexedDB/gi, 'local browser storage'],
+  [/Hooks\s+Fired/gi, 'Checks Run'],
+  [/Outcome\s+(?:A|1)(?:\s*\([^)]*\))?/gi, 'Documentation Clarity'],
+  [/Outcome\s+(?:B|2)(?:\s*\([^)]*\))?/gi, 'Answer Readiness'],
+  [/L1\s+Support/gi, 'Support'],
+  [/L1\s+Triage/gi, 'Quick Question Check'],
+  [/Negative\s+Controls/gi, 'already-clear guides'],
+  [/Negative\s+Control/gi, 'already-clear guide'],
+  [/Tab\s+Radar/gi, 'Open Tab'],
+  [/\[\s*APPEARANCE\s*\]/gi, 'Appearance'],
+  // Raw status / disposition / stage enums
+  [/DOCUMENTATION_REVIEW_CANDIDATE/gi, 'Suggested Doc Fix'],
+  [/NO_CHANGE_CANDIDATE/gi, 'Docs Already Clear'],
+  [/NO_CHANGE/gi, 'Docs Already Clear'],
+  [/REVIEW_CANDIDATE/gi, 'Suggested Doc Fix'],
+  [/FRAGMENTED_MULTI_PAGE/gi, 'spread across multiple pages'],
+  [/DIRECT_AND_COMPLETE/gi, 'clear and complete'],
+  [/INSUFFICIENT_EVIDENCE/gi, 'needs more device details'],
+  [/APPLICABILITY_UNCLEAR/gi, 'version scope unclear'],
+  [/TERMINOLOGY_OR_CONTRACT_CONFLICT/gi, 'conflicting wording'],
+  [/COMPLETED_PENDING_HUMAN_REVIEW/gi, 'Review Ready'],
+  [/OUTCOME_UNKNOWN/gi, 'interrupted step'],
+  [/TECHDOCS_SCOUT/gi, 'official guide finder'],
+  [/GOLDFISH_REVIEWER/gi, 'independent verifier'],
+  [/QUALITY_GATE/gi, 'citation check'],
+  [/PATTERN_ANALYST/gi, 'pattern summary'],
+  [/NO_DOCUMENTATION_CHANGE_NEEDED/gi, 'Docs Already Clear'],
+  [/UNRESOLVED_EVIDENCE_GAP/gi, 'Needs Device Info'],
+  [/TASK_PATH_FINDABILITY/gi, 'Hard-to-Find Steps'],
+  [/CONTRACT_TERMINOLOGY_CONSISTENCY/gi, 'Inconsistent API Terms'],
+  [/VERSION_APPLICABILITY_BOUNDARY/gi, 'Version & Platform Scope'],
+  [/STATE_TROUBLESHOOTING_VERIFICATION/gi, 'State & Troubleshooting Steps'],
+  [/EXACT_EDITION_CANDIDATE/gi, 'exact-version guide'],
+  [/PATCH_FAMILY_UNVERIFIED|FAMILY_EDITION_UNVERIFIED/gi, 'unverified version family'],
+  [
+    /PATH_CONTENT_VERSION_MISMATCH|MULTIPLE_CONTENT_LABELS_REVIEW_REQUIRED|BODY_EDITION_MARKER_MISSING|LABEL_NOT_FOUND|CHANGED_SOURCE_REVIEW_REQUIRED/gi,
+    'version label check needed',
+  ],
+  [/CROSS_PRODUCT_PATTERN_CANDIDATE/gi, 'Across Multiple Products'],
+  [/SINGLE_PRODUCT_PATTERN_CANDIDATE/gi, 'Single Product'],
+  [/SINGLE_PAGE_CANDIDATE/gi, 'Single Guide Page'],
+  [/NO_PATTERN_ESTABLISHED/gi, 'Single Question Only'],
+  [/HUMAN_CONFIRMED_PATTERN/gi, 'Reviewer Confirmed'],
+  [/UNREVIEWED_MODEL_PATTERN_CANDIDATE/gi, 'Pending Review'],
+  // Raw hyphenated product slugs
+  [/\bemdk-for-xamarin\b/gi, HUMAN_PRODUCT_LABELS['emdk-for-xamarin']],
+  [/\bemdk-for-android\b/gi, HUMAN_PRODUCT_LABELS['emdk-for-android']],
+  [/\benterprise-browser\b/gi, HUMAN_PRODUCT_LABELS['enterprise-browser']],
+  // Banned acronyms
+  [/\bFNV-1a\b/gi, 'hash'],
+  [/\bIDB\b/gi, 'local browser storage'],
+  [/\bBYOK\b/gi, 'personal API key'],
+  [/\bSPRs?\b/gi, 'internal defect ticket'],
+  [/\bWAF\b/gi, 'website access filter'],
+  [/\bMV3\b/gi, 'browser extension'],
+  [/\bCSP\b/gi, 'configuration module'],
+  [/\bEGM\b/gi, 'verification'],
+  [/\bURN\b/gi, 'reference'],
+  [/\bL1\b/gi, 'support'],
+]);
+
+export function sanitizeVisibleDisplayText(rawText) {
+  let out = String(rawText ?? '');
+  if (!out) return '';
+  for (const [pattern, replacement] of DISPLAY_SANITIZE_RULES) {
+    out = out.replace(pattern, replacement);
+  }
+  return out
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+const EDITION_PRODUCT_RULES = Object.freeze([
+  [/\bemdk[- ]for[- ]xamarin\b/gi, 'EMDK for .NET / Xamarin'],
+  [/\bemdk[- ]for[- ]android\b/gi, 'EMDK for Android'],
+  [/\benterprise[- ]browser\b/gi, 'Enterprise Browser'],
+  [/\benterprise\s+home\s+screen\b/gi, 'Enterprise Home Screen'],
+  [/\behs\b/gi, 'Enterprise Home Screen'],
+  [/\bdatawedge\b/gi, 'DataWedge'],
+  [/\bstagenow\b/gi, 'StageNow'],
+  [/\bemdk\b(?!\s+for\b)/gi, 'EMDK'],
+]);
+
+function humanizeEditionProducts(text) {
+  let out = String(text ?? '');
+  for (const [pattern, replacement] of EDITION_PRODUCT_RULES) {
+    out = out.replace(pattern, replacement);
+  }
+  return out;
+}
+
+export function formatHumanEditionLabel(rawEdition) {
+  if (rawEdition == null) return '';
+  let out = String(rawEdition).trim();
+  if (!out) return '';
+  out = out.replace(/^Reported\s+/i, '');
+
+  const unverifiedLatest = out.match(
+    /^Unverified\s+latest\s+(.+?)\s+([0-9][0-9A-Za-z._-]*)\s*\(user omitted version\)$/i
+  );
+  if (unverifiedLatest) {
+    const prod = humanizeEditionProducts(unverifiedLatest[1].trim());
+    return `${prod} ${unverifiedLatest[2]} (version not stated — checked latest)`;
+  }
+
+  out = out.replace(/;\s*patch or platform family unverified/gi, ' (exact patch/platform unconfirmed)');
+  out = humanizeEditionProducts(out);
+  return sanitizeVisibleDisplayText(out);
+}
+
+export function formatPlainVerificationNote(rawReason) {
+  let text = String(rawReason ?? '').trim();
+  if (!text) return '';
+  text = text
+    .replace(
+      /\b(?:stateless\s+)?Goldfish(?:\s+Reviewer)?\s+counterexamples?(?:\s+verified)?\s*[:.]?\s*/gi,
+      'Independently verified against official TechDocs: '
+    )
+    .replace(
+      /\bAnalyst\s+and\s+(?:stateless\s+)?Goldfish(?:\s+Reviewer)?\s+converged\b/gi,
+      'Independently verified against official TechDocs'
+    )
+    .replace(
+      /\bindependent\s+check\s+note\s+verified\b/gi,
+      'Independently verified against official TechDocs'
+    )
+    .replace(/\bcounterexamples?\b/gi, 'conflicting quote');
+  text = sanitizeVisibleDisplayText(text);
+  return text
+    .replace(/\bE(\d+)\b/g, 'source #$1')
+    .replace(/\bC(\d+)\b/g, 'claim #$1')
+    .replace(/\bG(\d+)\b/g, 'rule #$1')
+    .replace(/:(\s*:)+/g, ':')
+    .replace(/:\s*\./g, '.')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/:\s*$/, '')
+    .trim();
+}
+
+function buildRevisionDiffForCase(caseEntry, eff) {
+  if (
+    eff?.effectiveDisposition !== 'DOCUMENTATION_REVIEW_CANDIDATE' ||
+    !caseEntry?.proposedRevisionDraft
+  ) {
+    return null;
+  }
+  const d = caseEntry.proposedRevisionDraft;
+  return {
+    sectionHeading: sanitizeVisibleDisplayText(d.sectionHeading || 'Official Section'),
+    originalExcerpt: sanitizeVisibleDisplayText(d.originalExcerpt || ''),
+    proposedWording: sanitizeVisibleDisplayText(d.proposedWording || ''),
+    engineeringQuestion: sanitizeVisibleDisplayText(d.engineeringVerificationQuestion || ''),
+    targetUrl: String(d.targetUrl || '').trim(),
+  };
+}
+
+const HUMAN_THEME_SHORT_LABELS = Object.freeze({
+  TASK_PATH_FINDABILITY: 'Findable Steps',
+  CONTRACT_TERMINOLOGY_CONSISTENCY: 'API Key Terms',
+  VERSION_APPLICABILITY_BOUNDARY: 'Version Scope',
+  STATE_TROUBLESHOOTING_VERIFICATION: 'State & Status',
+  NO_DOCUMENTATION_CHANGE_NEEDED: 'Already Clear',
+  UNRESOLVED_EVIDENCE_GAP: 'Needs Info',
+});
+
+const SHOWCASE_SHORT_QUESTION_LABELS = Object.freeze({
+  'SHOW-SN-FILEMGR': 'SN 5.4 · Target URI',
+  'SHOW-DW-INTENT15': 'DW 15 · Intent Output',
+  'SHOW-EHS-LINKREMOVAL': 'EHS · Link Removal',
+  'SHOW-DW-GETCONFIG': 'DW 15 · Get Config',
+  'SHOW-EB-FEATUREDEMO': 'EB 3.3 · Feature Demo',
+  'SHOW-DW-SOFTSCAN': 'DW 15 · Soft Scan',
+});
+
+const SHORT_PRODUCT_PREFIXES = Object.freeze({
+  datawedge: 'DW',
+  stagenow: 'SN',
+  'enterprise-browser': 'EB',
+  'emdk-for-android': 'EMDK',
+  'emdk-for-xamarin': 'EMDK .NET',
+  ehs: 'EHS',
+});
+
+const SHORT_GUIDE_HEADINGS = Object.freeze({
+  'source path and file spec': 'Source Path & Spec',
+  'receive the get_config result': 'GET_CONFIG Sample',
+});
+
+function truncateShortLabel(raw, maxLen = 22) {
+  const clean = sanitizeVisibleDisplayText(raw);
+  if (!clean) return '';
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen - 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  return (lastSpace >= Math.floor(maxLen * 0.5) ? slice.slice(0, lastSpace) : slice).trim();
+}
+
+function deriveShortQuestionLabel(caseEntry, fullLabel) {
+  const explicit = SHOWCASE_SHORT_QUESTION_LABELS[caseEntry?.id];
+  if (explicit) return explicit;
+  const prodKey = String(caseEntry?.product || caseEntry?.reportedProduct || '')
+    .trim()
+    .toLowerCase();
+  const shortProd =
+    SHORT_PRODUCT_PREFIXES[prodKey] ||
+    (prodKey.includes('datawedge')
+      ? 'DW'
+      : prodKey.includes('stagenow')
+        ? 'SN'
+        : prodKey.includes('enterprise browser')
+          ? 'EB'
+          : prodKey.includes('enterprise home screen')
+            ? 'EHS'
+            : prodKey.includes('xamarin')
+              ? 'EMDK .NET'
+              : prodKey.includes('emdk')
+                ? 'EMDK'
+                : '');
+  const rawEdition = String(caseEntry?.edition || '');
+  const edMatch = rawEdition.match(/(\d+(?:\.\d+)?)/);
+  const verToken = edMatch ? edMatch[1].replace(/\.0$/, '') : '';
+  const stripped = String(fullLabel || '')
+    .replace(
+      /^(?:DataWedge|StageNow|Enterprise\s+Browser|Enterprise\s+Home\s+Screen|EHS|EMDK(?:\s+for\s+(?:\.NET\s*\/\s*)?Xamarin|\s+for\s+Android)?)\s*(?:v?\d+(?:\.\d+)*)?\s*[·:–—-]?\s*/i,
+      ''
+    )
+    .trim();
+  const head = shortProd ? (verToken ? `${shortProd} ${verToken}` : shortProd) : '';
+  if (head && stripped) {
+    const budget = Math.max(8, 22 - head.length - 3);
+    return `${head} · ${truncateShortLabel(stripped, budget)}`;
+  }
+  return truncateShortLabel(fullLabel || head || 'Question', 22);
+}
+
+function deriveShortGuideLabel(rawUrl, explicitHeading = '') {
+  const cleanHeading = sanitizeVisibleDisplayText(explicitHeading);
+  if (cleanHeading) {
+    const mapped = SHORT_GUIDE_HEADINGS[cleanHeading.toLowerCase()];
+    if (mapped) return mapped;
+    return truncateShortLabel(cleanHeading, 22);
+  }
+  try {
+    const u = new URL(String(rawUrl || ''));
+    const parts = u.pathname.split('/').filter(Boolean);
+    const leafRaw = parts.length > 2 ? parts[parts.length - 1] : parts[0] || 'Official Guide';
+    const leafLabel = leafRaw
+      .replace(/[-_]+/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    return truncateShortLabel(leafLabel, 22);
+  } catch {
+    return 'Official Guide';
+  }
+}
+
+const HUMAN_THEME_LABELS = Object.freeze({
+  TASK_PATH_FINDABILITY: 'Hard-to-Find Steps',
+  CONTRACT_TERMINOLOGY_CONSISTENCY: 'Inconsistent API Terms',
+  VERSION_APPLICABILITY_BOUNDARY: 'Version & Platform Scope',
+  STATE_TROUBLESHOOTING_VERIFICATION: 'State & Troubleshooting Steps',
+  NO_DOCUMENTATION_CHANGE_NEEDED: 'Docs Already Clear',
+  UNRESOLVED_EVIDENCE_GAP: 'Needs Device Info',
+});
+
+function replaceProductSlugsInText(text) {
+  let out = String(text ?? '');
+  for (const [slug, label] of Object.entries(HUMAN_PRODUCT_LABELS)) {
+    const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), label);
+  }
+  return out;
+}
+
+export function formatHumanPatternRow(pattern) {
+  const p = pattern && typeof pattern === 'object' ? pattern : {};
+  const themeLabel =
+    HUMAN_THEME_LABELS[p.theme] ||
+    sanitizeVisibleDisplayText(p.themeLabel || p.theme || 'Documentation Pattern');
+  const supportingIds = Array.isArray(p.supportingCaseIds) ? p.supportingCaseIds : [];
+  const caseCount = Number.isFinite(Number(p.independentCaseCount))
+    ? Number(p.independentCaseCount)
+    : supportingIds.length;
+  const productNames = (Array.isArray(p.distinctProducts) ? p.distinctProducts : [])
+    .map((slug) => HUMAN_PRODUCT_LABELS[slug] || sanitizeVisibleDisplayText(slug))
+    .filter(Boolean);
+
+  let scopeLabel;
+  switch (p.patternScope) {
+    case 'CROSS_PRODUCT_PATTERN_CANDIDATE':
+      scopeLabel = productNames.length
+        ? `Across ${productNames.join(', ')}`
+        : 'Across Multiple Products';
+      break;
+    case 'SINGLE_PRODUCT_PATTERN_CANDIDATE':
+      scopeLabel = productNames[0] ? `${productNames[0]} Guides` : 'Single Product';
+      break;
+    case 'SINGLE_PAGE_CANDIDATE':
+      scopeLabel = 'Single Guide Page';
+      break;
+    case 'NO_PATTERN_ESTABLISHED':
+      scopeLabel = 'Single Question Only';
+      break;
+    default:
+      scopeLabel = sanitizeVisibleDisplayText(p.patternScope || 'Single Guide Page');
+  }
+
+  const statusLabel =
+    p.approvalStatus === 'HUMAN_CONFIRMED_PATTERN' ? 'Reviewer Confirmed' : 'Pending Review';
+
+  const rawGuidance = p.writerGuidance
+    ? replaceProductSlugsInText(p.writerGuidance)
+        .replace(/^Cross-product candidate\s*\([^)]*\):\s*/i, '')
+        .replace(/^Product-level candidate\s*\([^)]*\):\s*/i, '')
+        .replace(/^Single-page lineage candidate:\s*/i, '')
+    : 'Review cited exact-version sections with engineering before updating wording.';
+
+  return {
+    themeLabel,
+    caseCount,
+    caseIdsText: supportingIds.join(', '),
+    scopeLabel,
+    statusLabel,
+    recommendation: sanitizeVisibleDisplayText(rawGuidance),
+  };
+}
+
+export function computeHumanStepStates(run) {
+  if (!run || typeof run !== 'object') {
+    return {
+      steps: HUMAN_PIPELINE_STEPS.map((step) => ({ ...step, state: 'pending' })),
+      sentence: 'Ready to check official Zebra TechDocs guides.',
+    };
+  }
+
+  const stageMap = run.stages && typeof run.stages === 'object' ? run.stages : {};
+  const runStatus = String(run.status || '');
+  const currentStage = String(run.currentStage || '');
+
+  const steps = HUMAN_PIPELINE_STEPS.map((step) => {
+    const statuses = step.stages.map((name) => String(stageMap[name]?.status || 'PENDING'));
+    let state = 'pending';
+    if (statuses.some((s) => s === 'FAILED' || s === 'OUTCOME_UNKNOWN')) {
+      state = 'error';
+    } else if (statuses.some((s) => s === 'PAUSED')) {
+      state = 'paused';
+    } else if (
+      statuses.some((s) => s === 'RUNNING' || s === 'IN_FLIGHT') ||
+      (runStatus === 'RUNNING' && step.stages.includes(currentStage))
+    ) {
+      state = 'active';
+    } else if (statuses.every((s) => s === 'COMPLETED' || s === 'SKIPPED')) {
+      state = 'done';
+    }
+    return { ...step, state };
+  });
+
+  const errorStep = steps.find((s) => s.state === 'error');
+  const pausedStep = steps.find((s) => s.state === 'paused');
+  const activeStep = steps.find((s) => s.state === 'active');
+  const caseCount = Array.isArray(run.caseLedger) ? run.caseLedger.length : 0;
+
+  let sentence;
+  if (runStatus === 'INTERRUPTED_NEEDS_DECISION') {
+    sentence =
+      'An AI step stopped before finishing. Reset the interrupted step to continue safely.';
+  } else if (runStatus === 'STOPPED_INSUFFICIENT_EVIDENCE') {
+    sentence =
+      'Stopped early because no matching exact-version official guides were found.';
+  } else if (runStatus === 'STOPPED_BUDGET_REACHED') {
+    sentence = 'Stopped after reaching the configured request limit.';
+  } else if (errorStep || runStatus === 'FAILED' || runStatus === 'CANCELLED') {
+    sentence = errorStep
+      ? `Needs attention during "${errorStep.label}". Check Settings or retry.`
+      : 'Needs attention before continuing. Check Settings or retry.';
+  } else if (runStatus === 'RUNNING') {
+    sentence = activeStep ? activeStep.activeVerb : 'Analyzing official Zebra guides...';
+  } else if (runStatus === 'PAUSED' || pausedStep) {
+    if (run.pauseReason === 'NEEDS_TAB_CAPTURE_OR_SNAPSHOT') {
+      sentence =
+        'Paused — open the forum post in a browser tab and click "Add Open Forum Post", then Resume.';
+    } else {
+      sentence = pausedStep
+        ? `Paused at "${pausedStep.label}". Click Resume when ready.`
+        : 'Paused. Click Resume when ready.';
+    }
+  } else if (
+    runStatus === 'COMPLETED_PENDING_HUMAN_REVIEW' ||
+    currentStage === 'DONE' ||
+    steps.every((s) => s.state === 'done')
+  ) {
+    sentence =
+      caseCount > 0
+        ? `Finished checking ${caseCount} question${caseCount === 1 ? '' : 's'}. Open Report & Replies for ready answers and suggested doc fixes.`
+        : 'Analysis finished. Open Report & Replies to view results.';
+  } else {
+    sentence = 'Ready to check official Zebra TechDocs guides.';
+  }
+
+  return { steps, sentence };
+}
+
+function canonicalUrlKey(rawUrl) {
+  return String(rawUrl || '')
+    .trim()
+    .split('#')[0]
+    .replace(/\/+$/, '')
+    .toLowerCase();
+}
+
+function humanGuideTitleFromUrl(rawUrl, explicitTitle = '') {
+  const cleanTitle = sanitizeVisibleDisplayText(explicitTitle);
+  if (cleanTitle) return cleanTitle.slice(0, 72);
+  try {
+    const u = new URL(String(rawUrl || ''));
+    const parts = u.pathname.split('/').filter(Boolean);
+    const prodLabel = HUMAN_PRODUCT_LABELS[parts[0]] || sanitizeVisibleDisplayText(parts[0] || 'Zebra Guide');
+    const edition = parts[1] && /^\d+(?:-\d+)+$/.test(parts[1]) ? parts[1].replaceAll('-', '.') : '';
+    const leafRaw = parts.length > 2 ? parts[parts.length - 1] : '';
+    const leafLabel = leafRaw
+      ? leafRaw
+          .replace(/[-_]+/g, ' ')
+          .replace(/\b\w/g, (ch) => ch.toUpperCase())
+      : '';
+    const head = edition ? `${prodLabel} ${edition}` : prodLabel;
+    return sanitizeVisibleDisplayText(leafLabel ? `${head} · ${leafLabel}` : head).slice(0, 72);
+  } catch {
+    return 'Official Zebra Guide';
+  }
+}
+
+function productFromDocEntry(docItem) {
+  if (docItem?.product && ALLOWED_PRODUCTS.includes(docItem.product)) {
+    return docItem.product;
+  }
+  const urlStr = String(docItem?.url || '');
+  for (const slug of ALLOWED_PRODUCTS) {
+    if (urlStr.startsWith(`https://techdocs.zebra.com/${slug}/`)) {
+      return slug;
+    }
+  }
+  return null;
+}
+
+function collectDeduplicatedQuarantined(run, workspaceSummary) {
+  const byKey = new Map();
+  const addEntry = (item) => {
+    const rawUrl = typeof item === 'string' ? item : item?.url;
+    if (typeof rawUrl !== 'string' || !rawUrl.trim()) return;
+    const key = canonicalUrlKey(rawUrl);
+    if (!key || byKey.has(key)) return;
+    byKey.set(key, {
+      url: rawUrl.trim(),
+      state: typeof item === 'object' && item?.state ? String(item.state) : 'VERSION_CHECK_REQUIRED',
+    });
+  };
+
+  for (const item of run?.scoutSummary?.quarantinedDocs || []) addEntry(item);
+  for (const item of run?.collectorSummary?.quarantinedOfficial || []) addEntry(item);
+  for (const url of workspaceSummary?.quarantinedUrls || []) addEntry(url);
+
+  return [...byKey.values()];
+}
+
+export function buildKnowledgeUniverseGraph(run, { workspaceSummary = null } = {}) {
+  const isRunning = run?.status === 'RUNNING';
+  const isBuiltinShowcase = Boolean(run?.isBuiltinShowcase);
+  const showcaseLabel = isBuiltinShowcase
+    ? sanitizeVisibleDisplayText(run?.showcaseLabel || 'Sample Study · 6 Verified Zebra Examples')
+    : null;
+  const ledger = Array.isArray(run?.caseLedger) ? run.caseLedger : [];
+  const quarantined = collectDeduplicatedQuarantined(run, workspaceSummary);
+
+  // Standby Solar System when no cases are in the active run yet
+  if (!run || ledger.length === 0) {
+    const validDocs = Array.isArray(workspaceSummary?.validDocs) ? workspaceSummary.validDocs : [];
+    const docCountsByProduct = new Map(ALLOWED_PRODUCTS.map((slug) => [slug, 0]));
+    for (const d of validDocs) {
+      const slug = productFromDocEntry(d);
+      if (slug) docCountsByProduct.set(slug, (docCountsByProduct.get(slug) || 0) + 1);
+    }
+
+    const sun = {
+      id: 'sun',
+      kind: 'sun',
+      label: 'Zebra TechDocs',
+      shortLabel: 'Zebra TechDocs',
+      subtitle: 'Official Documentation Hub',
+      summary:
+        'Select any product planet or ask a question to verify exact-version official guides locally in your browser.',
+      orbitR: 0,
+      radius: 0.09,
+      inclination: 0,
+      ascNode: 0,
+      phase: 0,
+      colorKey: 'analyzing',
+      badgeLabel: isRunning ? 'Analyzing...' : 'Official Hub',
+      badgeTone: 'info',
+      lensTags: [...ALL_LENSES],
+    };
+
+    const nodes = [];
+    const edges = [];
+    const curvedLinks = [];
+    const orbitRings = [];
+
+    ALLOWED_PRODUCTS.forEach((slug, idx) => {
+      const docCount = docCountsByProduct.get(slug) || 0;
+      const orbitR = Number((0.3 + idx * 0.1).toFixed(2));
+      const label = HUMAN_PRODUCT_LABELS[slug] || slug;
+      const prodNodeId = `product:${slug}`;
+      orbitRings.push({ orbitR, dashed: false, kind: 'product', label });
+      nodes.push({
+        id: prodNodeId,
+        kind: 'product',
+        productSlug: slug,
+        label,
+        shortLabel: slug === 'emdk-for-xamarin' ? 'EMDK .NET' : truncateShortLabel(label, 22),
+        subtitle:
+          docCount > 0
+            ? `${docCount} official guide${docCount === 1 ? '' : 's'} saved locally`
+            : 'Ready for exact-version lookup',
+        summary:
+          docCount > 0
+            ? `${docCount} verified official ${label} guide${docCount === 1 ? '' : 's'} currently stored in local browser storage.`
+            : `Ask a question about ${label} to verify official TechDocs pages automatically.`,
+        docCount,
+        orbitR,
+        radius: Number(Math.min(0.068, 0.044 + Math.min(docCount, 6) * 0.004).toFixed(3)),
+        inclination: Number((((idx % 3) - 1) * 0.14).toFixed(3)),
+        ascNode: Number((idx * 0.95).toFixed(3)),
+        phase: Number(((idx / ALLOWED_PRODUCTS.length) * Math.PI * 2 + 0.35).toFixed(3)),
+        colorKey: docCount > 0 ? 'ready' : 'guide',
+        badgeLabel: docCount > 0 ? `${docCount} Saved` : 'Official Product',
+        badgeTone: docCount > 0 ? 'ok' : 'info',
+        lensTags: [...ALL_LENSES],
+      });
+      curvedLinks.push({
+        id: `curve:sun:${prodNodeId}`,
+        kind: 'product',
+        from: 'sun',
+        to: prodNodeId,
+        lift: 0.1,
+        dashed: false,
+        activePulse: isRunning,
+        colorKey: 'analyzing',
+        lensTags: ['all'],
+      });
+    });
+
+    orbitRings.push({ orbitR: 0.94, dashed: true, kind: 'quarantine', label: 'Version Check Shield' });
+    quarantined.forEach((q, idx) => {
+      const qId = `quarantine:${idx}`;
+      nodes.push({
+        id: qId,
+        kind: 'quarantined',
+        label: humanGuideTitleFromUrl(q.url),
+        shortLabel: deriveShortGuideLabel(q.url, ''),
+        subtitle: 'Held for Version Check',
+        summary:
+          'Held back from answers because the page version label is missing, mismatched, or conflicts with another edition.',
+        url: q.url,
+        orbitR: 0.94,
+        radius: 0.028,
+        inclination: 0.08,
+        ascNode: Number((idx * 0.7).toFixed(3)),
+        phase: Number(((idx / Math.max(1, quarantined.length)) * Math.PI * 2 + 0.5).toFixed(3)),
+        colorKey: 'quarantined',
+        badgeLabel: 'Held for Version Check',
+        badgeTone: 'warn',
+        lensTags: ['all', 'guides'],
+      });
+      edges.push({
+        id: `edge:sun:${qId}`,
+        kind: 'quarantine',
+        from: 'sun',
+        to: qId,
+        dashed: true,
+        activePulse: isRunning,
+        colorKey: 'quarantined',
+        lensTags: ['all', 'guides'],
+      });
+      curvedLinks.push({
+        id: `curve:sun:${qId}`,
+        kind: 'quarantine',
+        from: 'sun',
+        to: qId,
+        lift: 0.12,
+        dashed: true,
+        activePulse: false,
+        colorKey: 'quarantined',
+        lensTags: ['all', 'guides'],
+      });
+    });
+
+    return {
+      mode: 'standby',
+      isRunning,
+      isBuiltinShowcase,
+      showcaseLabel,
+      counts: {
+        totalNodes: 1 + nodes.length,
+        questions: 0,
+        fixes: 0,
+        ready: 0,
+        info: 0,
+        guides: validDocs.length,
+        quarantined: quarantined.length,
+        patterns: 0,
+        products: ALLOWED_PRODUCTS.length,
+      },
+      sun,
+      nodes,
+      edges,
+      curvedLinks,
+      orbitRings,
+    };
+  }
+
+  // Live Run Universe
+  const humanReviews = Array.isArray(run.humanReviews) ? run.humanReviews : [];
+  const patterns = synthesizeCrossCasePatterns(ledger, humanReviews);
+
+  const sun = {
+    id: 'sun',
+    kind: 'sun',
+    label: 'Current Analysis',
+    shortLabel: 'Current Analysis',
+    subtitle: `${patterns.totalUniqueCases} Question${patterns.totalUniqueCases === 1 ? '' : 's'} Analyzed`,
+    summary: `Checked ${patterns.totalUniqueCases} question${patterns.totalUniqueCases === 1 ? '' : 's'}: ${patterns.reviewCandidateCount} suggested doc fix${patterns.reviewCandidateCount === 1 ? '' : 'es'}, ${patterns.noChangeCount} already clear, and ${patterns.unresolvedCount} needing device or version details.`,
+    orbitR: 0,
+    radius: 0.092,
+    inclination: 0,
+    ascNode: 0,
+    phase: 0,
+    colorKey: 'analyzing',
+    badgeLabel: formatHumanRunStatus(run.status).label,
+    badgeTone: formatHumanRunStatus(run.status).tone,
+    lensTags: [...ALL_LENSES],
+  };
+
+  const nodes = [];
+  const edges = [];
+  const curvedLinks = [];
+  const orbitRings = [];
+  const uniqueGuideUrls = new Set();
+  const caseNodeIdByCaseId = new Map();
+  const revisionDiffByCaseId = new Map();
+
+  ledger.forEach((c, idx) => {
+    const eff = computeEffectiveCaseDisposition(c, humanReviews);
+    const disp = formatHumanDisposition(eff.effectiveDisposition);
+    const isAdHoc = isAdHocSourceUrl(c.forum_url);
+    const validCitations = (c.verifiedClaims || []).flatMap((vc) =>
+      (vc.citations || []).filter((cit) => cit.valid)
+    );
+    const hasVerifiedCitations =
+      validCitations.length > 0 &&
+      c.answerability !== 'INSUFFICIENT' &&
+      eff.effectiveDisposition !== 'UNRESOLVED';
+    const uniqueCits = [
+      ...new Map(validCitations.map((cit) => [`${cit.url}|${cit.quote}`, cit])).values(),
+    ];
+    const cleanAnswer = sanitizeVisibleDisplayText(c.cautiousAnswer || '');
+    const copyableCitedReply = hasVerifiedCitations
+      ? `${cleanAnswer}\n\nVerified Zebra TechDocs References:\n` +
+        uniqueCits
+          .slice(0, 3)
+          .map((cit) => `- ${cit.url} — "${cit.quote}"`)
+          .join('\n')
+      : null;
+
+    const orbitR = Number(
+      (ledger.length === 1 ? 0.44 : 0.3 + (idx / (ledger.length - 1)) * 0.42).toFixed(3)
+    );
+    const caseNodeId = `case:${c.id}`;
+    caseNodeIdByCaseId.set(c.id, caseNodeId);
+    const revisionDiff = buildRevisionDiffForCase(c, eff);
+    revisionDiffByCaseId.set(c.id, revisionDiff);
+    orbitRings.push({ orbitR, dashed: false, kind: 'question', caseId: c.id });
+
+    const primaryGuideUrl =
+      c.proposedRevisionDraft?.targetUrl ||
+      uniqueCits[0]?.url ||
+      (c.evidence || []).find((e) => e.sourceScope === 'EXACT_EDITION_CANDIDATE')?.url ||
+      c.evidence?.[0]?.url ||
+      null;
+
+    const caseLabel = sanitizeVisibleDisplayText(
+      c.title || (isAdHoc ? 'Single Question' : 'Public Developer Question')
+    ).slice(0, 72);
+    const caseNode = {
+      id: caseNodeId,
+      kind: 'question',
+      caseId: c.id,
+      isAdHoc,
+      label: caseLabel,
+      shortLabel: deriveShortQuestionLabel(c, caseLabel),
+      subtitle: formatHumanEditionLabel(c.edition) || 'Official TechDocs Check',
+      summary: cleanAnswer || sanitizeVisibleDisplayText(c.missingContext || disp.shortAction),
+      quoteSnippet: uniqueCits[0]?.quote ? sanitizeVisibleDisplayText(uniqueCits[0].quote) : null,
+      revisionDiff,
+      url: primaryGuideUrl,
+      sourceUrl: isAdHoc ? null : c.forum_url || null,
+      orbitR,
+      radius: disp.key === 'fixes' ? 0.056 : 0.048,
+      inclination: Number((((idx % 4) - 1.5) * 0.1).toFixed(3)),
+      ascNode: Number((idx * 0.85).toFixed(3)),
+      phase: Number(((idx / Math.max(1, ledger.length)) * Math.PI * 2 + 0.25).toFixed(3)),
+      dispositionKey: disp.key,
+      colorKey: disp.key,
+      badgeLabel: disp.label,
+      badgeTone: disp.tone,
+      hasVerifiedCitations,
+      copyableCitedReply,
+      lensTags: ['all', disp.key],
+    };
+    nodes.push(caseNode);
+
+    // Official Guide Moons orbiting this Question Planet (up to 3 distinct guide pages per case)
+    const seenCaseGuideKeys = new Set();
+    const caseGuides = [];
+    for (const ev of c.evidence || []) {
+      if (!ev?.url) continue;
+      const gKey = canonicalUrlKey(ev.url);
+      if (!gKey || seenCaseGuideKeys.has(gKey)) continue;
+      seenCaseGuideKeys.add(gKey);
+      uniqueGuideUrls.add(gKey);
+      caseGuides.push(ev);
+      if (caseGuides.length >= 3) break;
+    }
+
+    caseGuides.forEach((ev, mIdx) => {
+      const moonId = `guide:${c.id}:${mIdx}`;
+      const matchedCit = uniqueCits.find((cit) => canonicalUrlKey(cit.url) === canonicalUrlKey(ev.url));
+      nodes.push({
+        id: moonId,
+        kind: 'guide',
+        parentId: caseNodeId,
+        caseId: c.id,
+        label: humanGuideTitleFromUrl(ev.url, ev.sectionHeading || ''),
+        shortLabel: deriveShortGuideLabel(ev.url, ev.sectionHeading || ''),
+        subtitle: ev.sourceEdition
+          ? `Official Guide · Edition ${formatHumanEditionLabel(ev.sourceEdition)}`
+          : 'Official Guide',
+        summary: sanitizeVisibleDisplayText(ev.facts || '').slice(0, 220),
+        quoteSnippet: matchedCit?.quote ? sanitizeVisibleDisplayText(matchedCit.quote) : null,
+        url: ev.url,
+        orbitR,
+        moonOrbitR: 0.13,
+        radius: 0.022,
+        inclination: 0.22,
+        ascNode: Number((mIdx * 2.1).toFixed(3)),
+        phase: Number(((mIdx / Math.max(1, caseGuides.length)) * Math.PI * 2).toFixed(3)),
+        colorKey: 'guide',
+        badgeLabel: 'Official Guide',
+        badgeTone: 'info',
+        lensTags: ['all', 'guides'],
+      });
+      edges.push({
+        id: `edge:${caseNodeId}:${moonId}`,
+        kind: 'citation',
+        from: caseNodeId,
+        to: moonId,
+        dashed: false,
+        activePulse: isRunning,
+        colorKey: 'guide',
+        lensTags: ['all', 'guides'],
+      });
+      curvedLinks.push({
+        id: `curve:${caseNodeId}:${moonId}`,
+        kind: 'citation',
+        from: caseNodeId,
+        to: moonId,
+        lift: 0.14,
+        dashed: false,
+        activePulse: true,
+        colorKey: 'guide',
+        lensTags: ['all', 'guides'],
+      });
+    });
+  });
+
+  // Outer Constellation Belt (orbitR: 0.84) for cross-case patterns
+  if (patterns.patterns.length > 0) {
+    orbitRings.push({ orbitR: 0.84, dashed: false, kind: 'pattern', label: 'Writing Patterns' });
+  }
+  patterns.patterns.forEach((p, pIdx) => {
+    const hp = formatHumanPatternRow(p);
+    const patternId = `pattern:${p.theme || pIdx}`;
+    const supportingIds = p.supportingCaseIds || [];
+    let patternDiff = null;
+    for (const suppCaseId of supportingIds) {
+      const candidateDiff = revisionDiffByCaseId.get(suppCaseId);
+      if (candidateDiff) {
+        patternDiff = { ...candidateDiff };
+        break;
+      }
+    }
+    nodes.push({
+      id: patternId,
+      kind: 'pattern',
+      label: hp.themeLabel,
+      shortLabel: HUMAN_THEME_SHORT_LABELS[p.theme] || truncateShortLabel(hp.themeLabel, 22),
+      subtitle: `${hp.caseCount} question${hp.caseCount === 1 ? '' : 's'} · ${hp.scopeLabel}`,
+      summary: hp.recommendation,
+      revisionDiff: patternDiff,
+      orbitR: 0.84,
+      radius: 0.036,
+      inclination: -0.1,
+      ascNode: Number((pIdx * 1.1).toFixed(3)),
+      phase: Number(((pIdx / Math.max(1, patterns.patterns.length)) * Math.PI * 2 + 0.2).toFixed(3)),
+      colorKey: 'pattern',
+      badgeLabel: hp.statusLabel,
+      badgeTone: p.approvalStatus === 'HUMAN_CONFIRMED_PATTERN' ? 'ok' : 'warn',
+      lensTags: ['all', 'patterns'],
+    });
+    for (const suppCaseId of supportingIds) {
+      const targetNodeId = caseNodeIdByCaseId.get(suppCaseId);
+      if (targetNodeId) {
+        edges.push({
+          id: `edge:${patternId}:${targetNodeId}`,
+          kind: 'pattern',
+          from: patternId,
+          to: targetNodeId,
+          dashed: false,
+          activePulse: isRunning,
+          colorKey: 'pattern',
+          lensTags: ['all', 'patterns'],
+        });
+        curvedLinks.push({
+          id: `curve:${patternId}:${targetNodeId}`,
+          kind: 'pattern',
+          from: patternId,
+          to: targetNodeId,
+          lift: 0.2,
+          dashed: false,
+          activePulse: true,
+          colorKey: 'pattern',
+          lensTags: ['all', 'patterns'],
+        });
+      }
+    }
+  });
+
+  // Outer Dashed Quarantined Shield Ring (orbitR: 0.94)
+  orbitRings.push({ orbitR: 0.94, dashed: true, kind: 'quarantine', label: 'Version Check Shield' });
+  quarantined.forEach((q, idx) => {
+    const qId = `quarantine:${idx}`;
+    nodes.push({
+      id: qId,
+      kind: 'quarantined',
+      label: humanGuideTitleFromUrl(q.url),
+      shortLabel: deriveShortGuideLabel(q.url, ''),
+      subtitle: 'Held for Version Check',
+      summary:
+        'Held back from answers because the page version label is missing, mismatched, or conflicts with another edition.',
+      url: q.url,
+      orbitR: 0.94,
+      radius: 0.028,
+      inclination: 0.08,
+      ascNode: Number((idx * 0.7).toFixed(3)),
+      phase: Number(((idx / Math.max(1, quarantined.length)) * Math.PI * 2 + 0.5).toFixed(3)),
+      colorKey: 'quarantined',
+      badgeLabel: 'Held for Version Check',
+      badgeTone: 'warn',
+      lensTags: ['all', 'guides'],
+    });
+    edges.push({
+      id: `edge:sun:${qId}`,
+      kind: 'quarantine',
+      from: 'sun',
+      to: qId,
+      dashed: true,
+      activePulse: isRunning,
+      colorKey: 'quarantined',
+      lensTags: ['all', 'guides'],
+    });
+    curvedLinks.push({
+      id: `curve:sun:${qId}`,
+      kind: 'quarantine',
+      from: 'sun',
+      to: qId,
+      lift: 0.12,
+      dashed: true,
+      activePulse: false,
+      colorKey: 'quarantined',
+      lensTags: ['all', 'guides'],
+    });
+  });
+
+  return {
+    mode: 'live',
+    isRunning,
+    isBuiltinShowcase,
+    showcaseLabel,
+    counts: {
+      totalNodes: 1 + nodes.length,
+      questions: ledger.length,
+      fixes: patterns.reviewCandidateCount,
+      ready: patterns.noChangeCount,
+      info: patterns.unresolvedCount,
+      guides: uniqueGuideUrls.size,
+      quarantined: quarantined.length,
+      patterns: patterns.patterns.length,
+      products: ALLOWED_PRODUCTS.length,
+    },
+    sun,
+    nodes,
+    edges,
+    curvedLinks,
+    orbitRings,
+  };
+}
