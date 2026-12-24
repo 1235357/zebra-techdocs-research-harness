@@ -3,23 +3,50 @@
 
 export const DEFAULT_CAMPUS_MODEL = 'gemini-2.5-flash';
 export const DEFAULT_CAMPUS_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
+export const DEFAULT_UI_PRESET_ID = 'no_ai_key';
+export const PRIMARY_PROVIDER_PRESET_IDS = Object.freeze([
+  'no_ai_key',
+  'google_gemini',
+  'openai_api',
+]);
+export const ACADEMIC_CUSTOM_PRESET_IDS = Object.freeze([]);
+export const ACADEMIC_PRESET_ALIASES = Object.freeze({});
+
+export function resolveProviderPresetId(rawId) {
+  const key = String(rawId || '').trim();
+  if (Object.prototype.hasOwnProperty.call(ACADEMIC_PRESET_ALIASES, key)) {
+    return ACADEMIC_PRESET_ALIASES[key];
+  }
+  return key;
+}
 
 export const PROVIDER_PRESETS = Object.freeze({
+  no_ai_key: Object.freeze({
+    id: 'no_ai_key',
+    label: 'No AI Key (Quick Guide Check · $0/mo Local)',
+    baseUrl: '',
+    defaultModel: 'local-guide-check',
+    requiresTlsTrustNote: false,
+    isExternalCloud: false,
+    isOfflineMode: true,
+  }),
   google_gemini: Object.freeze({
     id: 'google_gemini',
-    label: 'Google Gemini API (OpenAI-Compatible · Client API Key)',
+    label: 'Google Gemini (Recommended · Personal API Key)',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     defaultModel: 'gemini-2.5-flash',
     requiresTlsTrustNote: false,
     isExternalCloud: true,
+    isOfflineMode: false,
   }),
   openai_api: Object.freeze({
     id: 'openai_api',
-    label: 'OpenAI API (HTTPS · Client API Key)',
+    label: 'OpenAI (GPT · Personal API Key)',
     baseUrl: 'https://api.openai.com/v1',
     defaultModel: 'gpt-4.1-mini',
     requiresTlsTrustNote: false,
     isExternalCloud: true,
+    isOfflineMode: false,
   }),
 });
 
@@ -57,10 +84,28 @@ export function canSendApiKeyToEndpoint(baseUrl) {
 }
 
 export function validateProviderConfig(input = {}) {
-  const presetId = Object.prototype.hasOwnProperty.call(PROVIDER_PRESETS, input?.presetId)
-    ? input.presetId
+  const resolvedInputPreset = resolveProviderPresetId(input?.presetId);
+  const presetId = Object.prototype.hasOwnProperty.call(PROVIDER_PRESETS, resolvedInputPreset)
+    ? resolvedInputPreset
     : 'google_gemini';
   const preset = PROVIDER_PRESETS[presetId];
+  if (preset.isOfflineMode) {
+    const temperature = input?.temperature === undefined ? 0 : Number(input.temperature);
+    const maxTokens = input?.maxTokens === undefined ? 2400 : Number(input.maxTokens);
+    const timeoutMs = input?.timeoutMs === undefined ? 60000 : Number(input.timeoutMs);
+    return {
+      presetId: 'no_ai_key',
+      baseUrl: '',
+      model: String(input?.model || preset.defaultModel || 'local-guide-check').trim(),
+      temperature: Number.isFinite(temperature) && temperature >= 0 && temperature <= 0.2 ? temperature : 0,
+      maxTokens: Number.isInteger(maxTokens) && maxTokens >= 64 && maxTokens <= 8192 ? maxTokens : 2400,
+      timeoutMs: Number.isInteger(timeoutMs) && timeoutMs >= 5000 && timeoutMs <= 120000 ? timeoutMs : 60000,
+      originPattern: null,
+      isExternalCloud: false,
+      isOfflineMode: true,
+      requiresTlsTrustNote: false,
+    };
+  }
   const rawBaseUrl = String(input?.baseUrl ?? preset.baseUrl).trim().replace(/\/+$/, '');
   if (!isPermittedEndpointUrl(rawBaseUrl)) {
     throw new Error(
@@ -94,6 +139,7 @@ export function validateProviderConfig(input = {}) {
     originPattern: `${u.protocol}//${u.hostname}/*`,
     isExternalCloud:
       u.hostname === 'api.openai.com' || u.hostname === 'generativelanguage.googleapis.com',
+    isOfflineMode: false,
     requiresTlsTrustNote: false,
   };
 }
@@ -122,9 +168,9 @@ export async function loadProviderConfig({
   }
   let config;
   try {
-    config = validateProviderConfig(saved || {});
+    config = validateProviderConfig(saved || { presetId: DEFAULT_UI_PRESET_ID });
   } catch {
-    config = validateProviderConfig({});
+    config = validateProviderConfig({ presetId: DEFAULT_UI_PRESET_ID });
   }
   return { config, apiKey };
 }
@@ -138,7 +184,7 @@ export async function saveProviderConfig(
   } = {}
 ) {
   const config = validateProviderConfig(rawConfig);
-  const trimmedKey = String(rawApiKey || '').trim();
+  const trimmedKey = config.isOfflineMode ? '' : String(rawApiKey || '').trim();
   if (trimmedKey && !canSendApiKeyToEndpoint(config.baseUrl)) {
     throw new Error(
       'Refusing to store or send an API key over non-HTTPS transport.'
@@ -384,6 +430,16 @@ export async function probeProviderConnection({
     throw new Error('Explicit consent is required before probing the model endpoint.');
   }
   const validated = validateProviderConfig(config);
+  if (validated.isOfflineMode) {
+    return {
+      state: 'OFFLINE_READY',
+      endpoint: '',
+      configuredModel: validated.model,
+      availableModels: [],
+      elapsedMs: 0,
+      inferenceRun: false,
+    };
+  }
   const headers = buildAuthHeaders(validated.baseUrl, apiKey, false);
   const started = performance.now();
   try {
@@ -507,6 +563,9 @@ export async function invokeChatCompletion({
       ? { ...(config || {}), model: modelOverride.trim() }
       : config;
   const validated = validateProviderConfig(effectiveInputConfig);
+  if (validated.isOfflineMode) {
+    throw new Error('No AI key configured. Select Google Gemini, OpenAI, or a custom endpoint in Settings to run full AI analysis.');
+  }
   const headers = buildAuthHeaders(validated.baseUrl, apiKey, true);
   const effectiveMaxTokens = maxTokens ?? validated.maxTokens;
   if (!Number.isInteger(effectiveMaxTokens) || effectiveMaxTokens < 64 || effectiveMaxTokens > 8192) {
