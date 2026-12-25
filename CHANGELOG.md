@@ -2,6 +2,14 @@
 
 All notable changes to **Zebra TechDocs Assistant** (`1235357/zebra-techdocs-research-harness`) are documented here.
 
+## [1.0.0] — 2026-12-25
+
+### Added
+- **True 1:1 Swarm Parity & Team Controls (`src/swarm/*`):** Added pure CSP-safe SVG **Parallel Gantt Execution Timeline** (`696` spans, `24` lanes, `4,815.0s` wall time, slowest bottleneck highlight), collapsible **Channels** drawer wired to `handleSwarmChannel` (`create`, `subscribe`, `unsubscribe`, `archive`, `list` preserving blind `#cases`/`#verify` guardrails), inline **Rename Swarm**, **Add Worker / Pool** (`VERIFIER_BULK_SPAWN_FORBIDDEN`), **Switch Team Model**, `added_by` Helper Tree indentation, always-accessible **Show Watchdog (`@monitor`)** toggle, **Checkpoint Fork (`Fork from #N`)** with `MAX_FORK_TURNS = 24`, optional `Screenshot:` provenance hook, and generic `dispatchRing` mode (`workflowMode: 'zebra_audit' | 'generic'`).
+- **Canonical 5-File Export Bundle + `view.json` Narrator Brief:** Emits `view.json` (`schema: "zebra-swarm-view-v1"`) alongside `swarm.json`, `board.jsonl`, `members.json`, and `plan.json` (backward-compatible with legacy 4-file imports) and renders the compact **Narrator Brief** card on `Swarm -> Overview`.
+- **Recorded 20-Case 5-Wave Live Trace (`run 507a69d5`):** `20` cases admitted (`0` skipped), `28` members (`27` default w/ watchdog hidden), `52/56` tasks done, `320` board posts across `7` channels, `10` suggested fixes / `5` clear `NO_CHANGE` controls / `3` need device info / `2` `TIMED_OUT_RETRY`, `3` independent cross-case patterns + `2` shared-template groups, `9` verified drafts (`0` held), `0` HTTP errors, `isCrossModel: false` (single-model local endpoint).
+- **Hardening, 103s Demo MP4 & Deterministic Packaging (`61` exact CWS-pure files):** Scrubbed residual protocol tokens in **Simple View**, enforced `res?.ok` feedback on Pause/Resume/Cancel, added `2 MB` byte cap on local `.csv`/`.txt` URL upload, updated dual `SHA256SUMS` coverage, added `zebra-extension-v1.0.0-demo.mp4` (`2,983,800` bytes, `103.04s`, 1280x720 H.264/AAC). Packaged `techdocs-research-harness-v1.0.0-cws.zip` (`898,903` B, SHA-256 `a7fd59045f59bc2697327458ecce87b2fd4c53a64a17e219daaa7f8594080e90`) and `techdocs-research-harness-v1.0.0-firefox.zip` (`898,986` B, SHA-256 `378543156a42117707eb574ea3a284bb4809856fd4dbeb0cc8609ec8cc4bb4e7`). Verified by `185/185` Node harness unit tests, `check_version_parity.py --expected 1.0.0`, and Goldfish acceptance (`no_blockers` / `PASS`).
+
 ## [0.66.0] — 2026-12-25
 
 ### Added
