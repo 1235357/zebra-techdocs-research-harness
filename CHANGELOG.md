@@ -2,6 +2,16 @@
 
 All notable changes to **Zebra TechDocs Assistant** (`1235357/zebra-techdocs-research-harness`) are documented here.
 
+## [1.0.1] — 2026-12-25
+
+### Fixed
+- **MV3 CSP-safe 2-Page PDF Executive Brief (`src/console-ui.mjs`, `src/console.css`, `src/harness-exporter.mjs`):** Moved print styles into `console.css` under `@media print` scoped to `:root.is-printing-brief #print-brief-host`; added `includeStyleTag: false` and defensive `<style>`/`style=` stripping before `DOMParser` (`0` CSP errors).
+- **`Needs Engineering Check` preserves doc fixes & counts (`src/domain-skills.mjs`, `src/console-ui.mjs`, `src/harness-exporter.mjs`):** Retains `DOCUMENTATION_REVIEW_CANDIDATE` classification, `Before -> After` diffs, and executive counts with `Pending Eng Check` badge.
+- **`popup.html` `380x560` non-clipping layout (`src/popup.html`, `src/popup.css`, `src/popup.js`):** Tightened spacing with sticky footer actions so `Open Side Panel` and `Full Tab` stay 100% visible on cold open.
+- **`Swarm` `Simple View` prose cleanup & Checkpoint `Fork` UX (`src/swarm/swarm-board.mjs`, `src/swarm/swarm-ui.mjs`, `src/swarm/swarm-recorded-run.mjs`):** Scrubbed `Budget used:`, `quarantined`, `caseId`, backwards `@case-6..3` ranges, and duplicate phrases; preserved `(Fork from #N)` titles, true `last_post_seq`, filtered forked spans/snapshots, collapsed bottleneck walls, and added `<- Back to original run`.
+- **Evidence Cards, Channels Drawer, Backup & Storage Readout (`src/swarm/swarm-ui.mjs`, `src/console-ui.mjs`, `src/workspace-capacity.mjs`):** Declarative case-specific SVG Evidence Card Previews, plain-English `Channels` descriptions (`Independent review` badges), transparent CSV/TXT upload counts, honest empty-backup warning, `KB / MB / GB` storage readout, one-click `Revert to AI Draft`, and natural numeric sorting in `Members` / `Graph`.
+- **Packaging (`61` exact CWS-pure files):** `techdocs-research-harness-v1.0.1-cws.zip` (`905,566` B, SHA-256 `01e0daa7e042a4d0ea5cb2a43b393d638dd12d4a0c4254d23196a7289c170e93`) and `techdocs-research-harness-v1.0.1-firefox.zip` (`905,650` B, SHA-256 `6aa47fb9f1aee3115913d6f8dd1319a13ae1fd9b5dc6ba45960900083088247f`). Keeps `zebra-extension-v1.0.0-demo.mp4` (`2,983,800` B, `103.04s`, recorded on `v1.0.0`). Verified by `191/191` Node harness unit tests, `120/120` Portal JS tests, `check_version_parity.py --expected 1.0.1`, and Goldfish acceptance (`no_blockers` / `PASS`).
+
 ## [1.0.0] — 2026-12-25
 
 ### Added
