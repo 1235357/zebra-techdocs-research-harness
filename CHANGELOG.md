@@ -2,6 +2,13 @@
 
 All notable changes to **Zebra TechDocs Assistant** (`1235357/zebra-techdocs-research-harness`) are documented here.
 
+## [0.66.0] — 2026-12-25
+
+### Added
+- **First-Person Unpacked UX Polish, Safe Batching & Inline Editing (`src/console-ui.mjs`, `src/domain-skills.mjs`, `src/harness-exporter.mjs`, `src/swarm/swarm-ui.mjs`):** Added client-side `.csv`/`.txt` public Zebra URL upload dropzone (`developer.zebra.com`/`techdocs.zebra.com`, up to `100` cases in waves), fixed `Save Edit` / `Revert to AI Draft` on the recorded 14-case replay (`isRecordedSwarmStudy`), propagated wording edits cleanly across Markdown/CSV/XLSX/PDF exports, disambiguated `#select-uni-jump` labels (`34/34` unique), expanded **Simple View** jargon scrubbing (Developer Log untouched), prevented `360x800` nav wraps, and added Settings **Run Connection Check** with measured browser storage readout.
+- **P0 Quota Retry, Real Pause & Minimal Permissions (`src/swarm/swarm-runtime.mjs`, `src/swarm/swarm-wake.mjs`, `src/manifest.json`):** Fixed Quota Retry (`clearQuota: true`, strict `res?.ok` error handling — no fake green toast) and real `pauseSwarm()` (`USER_PAUSED` abort across active controllers + `wakeEngine.pauseDispatch()`). Manifest uses `"alarms"` only (`0` `"notifications"`).
+- **Narrated 87s Demo Video & Packaging (`61` exact CWS-pure files):** Added `zebra-extension-v0.66.0-demo.mp4` (`4,504,271` bytes, `86.59s`, 1280x720 H.264/AAC, synthesized English voiceover + captions). Packaged `techdocs-research-harness-v0.66.0-cws.zip` (`857,447` bytes, SHA-256 `aadf5e01a251db4f9ff0fa7fdace17aef9efc88ba1371a1179490ee601d5bca0`) and `techdocs-research-harness-v0.66.0-firefox.zip` (`857,533` bytes, SHA-256 `97901037fd2072a2888d1bda39699ddcae6f275ca22cb39531ded5957e47d20c`). Verified by `176/176` harness Node tests, `120/120` Portal JS tests, and `check_version_parity.py --expected 0.66.0`.
+
 ## [0.65.0] — 2026-12-25
 
 ### Added
