@@ -2,6 +2,16 @@
 
 All notable changes to **Zebra TechDocs Assistant** (`1235357/zebra-techdocs-research-harness`) are documented here.
 
+## [1.0.2] — 2026-12-26
+
+### Fixed
+- **Dedicated Rule 2b `git-merge-conflict-marker` (`src/doc-linter.mjs`, `9` zero-key checks):** Scans rendered `<body>` HTML once (eliminating raw + decoded double-count), strips `<script>`, `<style>`, `<noscript>`, `<template>`, comments, `<pre>`, and `<code>`, and matches all conflict branch labels (`HEAD`, `main`, `Updated upstream`, standalone `<<<<<<<`) plus `&lt;{7}` entity-escaped markers.
+- **Verbatim URL preservation (`src/universe-model.mjs`):** Masks `https?://` URLs before display sanitizing so `/\bCSP\b/gi` never mutates live TechDocs URLs (`/stagenow/latest/csp/file/` stays verbatim).
+- **Crisp Narrator Brief bar (`src/swarm/swarm-ui.mjs`, `src/swarm/swarm.css`):** Flat `viewBox="0 0 1000 10"` cumulative segments matched 1:1 with semantic pills across Light, Forest Ink (Cobalt `#1d4996` vs Emerald `#155e4a`), and Dark themes (`0` inline styles).
+- **Swarm Graph dedup, replay hygiene & Diagnostics UX:** Normalized `Swarm · Graph` guide dedup (`18 === 18` matching `Knowledge Map`), scrubbed replay hostname/model strings (`campus_research-gpu-node`, `Qwen3.8-Flash-Next-FP4-Local`), repaired truncated wave-5 URLs, labeled `20-case replay recorded on v1.0.0`, moved `#connection-check-card` directly inside `#details-custom-endpoint` under **Run Endpoint Diagnostics**, and tightened `380px` Board/Settings layouts.
+- **Paired `v1.0.2` Portal (`1235357/zebra-techdocs-practicum`):** Canonical `rstrip('/')`-deduplicated sweep across **`567` unique URLs** → **`157` unique `/latest/` conflict pages (`5,149` raw `<<<<<<< HEAD` markers)**, single **`N = 599` confirmed MC SW** denominator (`682` unique Zebra URLs), **`14` post-Oct-26 threads**, **`53` draft replies**, fail-closed POSIX `CI Merge-Conflict Gate`, and `Zebra_Executive_Brief_2p.pdf` (`2` pages, `1,036,261` B).
+- **Packaging (`61` exact CWS-pure files):** `techdocs-research-harness-v1.0.2-cws.zip` (`908,582` B, SHA-256 `d032416a9281ef5e98b46eeb309158cc1d9eb3c315f4f8f095ea4e9c47d01bff`) and `techdocs-research-harness-v1.0.2-firefox.zip` (`908,666` B, SHA-256 `0f70df9abd62532e4a9e42f4a3650f1b49fb12a915eef1a15d0b751ee63f500c`). Keeps `zebra-extension-v1.0.0-demo.mp4` (`2,983,800` B, `103.04s`, recorded on `v1.0.0`). Verified by **`196/196` Node harness unit tests**, **`120/120` Portal JS tests**, **`check_version_parity.py --expected 1.0.2`**, and Goldfish acceptance (`no_blockers` / `PASS`).
+
 ## [1.0.1] — 2026-12-25
 
 ### Fixed
