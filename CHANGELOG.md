@@ -2,6 +2,15 @@
 
 All notable changes to **Zebra TechDocs Assistant** (`1235357/zebra-techdocs-research-harness`) are documented here.
 
+## [1.2.0] - 2026-12-27
+
+### Added & Fixed
+- **Sunlit Paper 2.0 Voice B Zero-Key-First UX (`src/popup.*`, `src/harness.html`, `src/console.css`, `src/console-ui.mjs`, `src/tokens/sunlit-paper.json`):** Redesigned `380x560` toolbar popup around a single `#002fa7` CTA (`Check Open Zebra Guide (No Key · 10 Rules)`) and promoted `Instant Guide Check (No Key · 10 Rules)` to a first-class mode tab (default when `No AI Key`) with 4 built-in offline samples (`StageNow mxJSON Crash`, `DW 15 Broken #example`, `DW 15 Enumerate Scanners`, `Clean Control`).
+- **Zero-Blank Cold Start & 1:1 Google Native `/swarm` UI (`src/swarm/*`, `src/universe-canvas.mjs`):** Auto-hydrates the verified 20-case Swarm replay on cold open; aligns all 4 Swarm views (`Overview` with 5 outcome threads + SVG progress ring + `The team`; `Board`; `Members` grouped `Active` / `Standing by (0 tokens)` / `Retired`; `Graph` with weighted directed **Swarm Mention Replay Graph** + 5-button timeline scrubber and interactive **3D Knowledge Universe**).
+- **Fast Deterministic-Hybrid Live Swarm Runtime (`src/swarm/swarm-runtime.mjs`):** Runs `@scout`, `@docs` (`10` rules), and `@patterns` deterministically in local JS (`0` LLM calls) with pre-packed digest-pinned excerpts, parallel Pass-1 + blind verifier handoff, and 1-turn `@coordinator` synthesis. Real unpacked Chromium MV3 live-endpoint E2E completed Single-Q (`DW 15.0 ENUMERATE_SCANNERS`) in **`47 s / 6 calls`** (`20.2k` tokens, `1` verified diff) and a 3-case batch in **`112 s / 11 calls`** (`46.8k` tokens, `3/3` adjudicated).
+- **Paired Complete `v1.2.0` Live Report (`1235357/zebra-techdocs-practicum`):** Completed `dcs/rfid` (`1,176` URLs -> exact `3` conflict pages / `13` markers) and all **14 infected portals** (`180` exact canonical `/latest/` + root conflict pages, `5,361` raw markers, `103/180` broken inline `var mxJSON` `<script>` pages, `13` `<head>` conflicts), **`70` Enterprise Browser `re2x` JS casing mismatches**, **`41` unique DataWedge 15.0 API URLs** (`0/39` `sendOrderedBroadcast()`, `16/41` broken `#example`), **`104` live 404s**, **`599` MC SW / `682` screened threads**, and **`Zebra_Executive_Brief_2p.pdf`** (`1,108,135` B, `55` clickable URI links).
+- **Packaging (`61` exact CWS-pure files):** `techdocs-research-harness-v1.2.0-cws.zip` (`930,338` B, SHA-256 `40b053c5ddce8ff2cab346890f863d877300ac6e1779d133c25f3ff1e966ebf9`) and `techdocs-research-harness-v1.2.0-firefox.zip` (`930,423` B, SHA-256 `bc1e3bc3229391c588cf95213372a990f1759e85e0eaff39ff522afb2646acf6`) + pure-LF `SHA256SUMS`. Verified by **`206/206` Browser Harness unit tests**, **`120/120` Portal JS tests**, and **`check_version_parity.py --expected 1.2.0`**. Keeps Chrome Web Store `v1.1.0` (`Pending review`, `fkjggallnfglobmgnmcjhhpbabpcdnbp`) and GitHub Release `v1.1.0` intact for review traceability.
+
 ## [1.1.0] - 2026-12-27
 
 ### Added & Fixed
