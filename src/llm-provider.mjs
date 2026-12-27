@@ -615,6 +615,8 @@ export async function invokeChatCompletion({
         if (toolChoice !== undefined && toolChoice !== null) {
           payload.tool_choice = toolChoice;
         }
+      } else if (!hasTools && toolChoice === 'none' && !stripTools) {
+        payload.tool_choice = 'none';
       }
       response = await doPost(payload);
       lastErrorBodyText = '';
@@ -626,6 +628,10 @@ export async function invokeChatCompletion({
           lastErrorBodyText
         );
 
+        if (toolChoice === 'none' && !hasTools && !stripTools && mentionsTools) {
+          stripTools = true;
+          continue;
+        }
         if (hasTools && !stripTools && mentionsTools && !mentionsQwen) {
           stripTools = true;
           continue;

@@ -2,6 +2,16 @@
 
 All notable changes to **Zebra TechDocs Assistant** (`1235357/zebra-techdocs-research-harness`) are documented here.
 
+## [1.1.0] - 2026-12-27
+
+### Added & Fixed
+- **10 Zero-Key Local Checks (`src/doc-linter.mjs`):** Expanded deterministic local writer checks to 10 rules, catching inline `<script>` and rendered HTML merge-conflict markers (`<<<<<<< HEAD`, entity-escaped `&lt;{7}`), broken `#anchor` links (`#example` vs `#examplecode`), missing `sendOrderedBroadcast()` guidance on Android 14+ DataWedge `sendBroadcast()` samples, return-type/key drift (`string array` vs `ArrayList<Bundle>`), edition mismatches, rolling `/latest/` links, ambiguous transfer direction, copy-pasted return descriptions, retired archive links, and missing completion checks.
+- **HTTP 404 Wipe, Honest Live Terminal States & Prompt Token Diet (`src/console-ui.mjs`, `src/llm-provider.mjs`):** Clears stale lint results and disables Copy Writer Checklist on HTTP 404; separates `INCOMPLETE`/`STOPPED`/`budgetCapReached`, `COMPLETED`, `FAILED`/`CANCELLED`, and active `RUNNING` states in `resolveLiveSwarmBannerState()`; clears stale green checkmarks on fresh live run starts (`resetLiveProgressForStart()`); sets `tool_choice: "none"` on final synthesis turns.
+- **URL Masking, `Case <HEX>` Sanitizer & Compound-Name Readability (`src/swarm/swarm-board.mjs`, `src/universe-model.mjs`, `src/domain-skills.mjs`):** Masks URLs before display regexes so live TechDocs paths stay verbatim; normalizes `ADHOC-\d+-<hex>` and generic `F-<hex>` identifiers to `Case <HEX>` across Board, Conversation, and Knowledge Universe; truncates auto-derived titles on word boundaries with ellipsis; protects compound Zebra product names (`DataWedge`, `StageNow`, `OEMConfig`, `LinkOS`, `WebView`, `JavaScript`).
+- **Visual Polish & LF Normalization:** Sunlit Paper 2.0 / Forest Ink / Midnight Ink refinements, 4-number executive KPI strip, `popup.css` >= 12px typography, `.gitattributes` LF normalization (`* text=auto eol=lf`).
+- **Paired `v1.1.0` Portal Audit (`1235357/zebra-techdocs-practicum`):** 14 public portals with merge-conflict markers (180+ pages, 5,361+ raw markers, 103 pages with broken inline JS in Chromium), 41 unique DataWedge 15.0 API URLs (0/39 `sendBroadcast` pages mentioning `sendOrderedBroadcast`, 16/41 broken `#example` anchors), N = 599 confirmed MC SW denominator, HTTP 403 forum boundary disclosed honestly, and 2-page PDF Executive Brief (`1,104,255` B, `44` clickable URI links).
+- **Packaging (`61` exact CWS-pure files):** `techdocs-research-harness-v1.1.0-cws.zip` (`918,718` B, SHA-256 `46a0c984e25525ede9fe933bf33a63536d917153eaff4dbef8db76138af734f2`) and `techdocs-research-harness-v1.1.0-firefox.zip` (`918,803` B, SHA-256 `d1df0d526ed3213245ca8835f452f8e720280cdd1fff05180bf005b3ab603caa`). Verified by **`200/200` Node harness unit tests**, **`120/120` Portal JS tests**, and **`check_version_parity.py --expected 1.1.0`**.
+
 ## [1.0.2] — 2026-12-26
 
 ### Fixed
