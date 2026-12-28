@@ -208,6 +208,8 @@ const DISPLAY_SANITIZE_RULES = Object.freeze([
   [/\bADHOC-real-[A-Za-z0-9_-]+\b/gi, 'Single Question'],
   [/\bF-([0-9a-f]{4})[0-9a-f]{2,12}\b/gi, (_m, shortHex) => `Case ${String(shortHex).toUpperCase()}`],
   [/\bNuget\b/g, 'NuGet'],
+  [/\bNu\s+Get\b/gi, 'NuGet'],
+  [/\?\s*:\s*/g, '? '],
   [/\bGetScanStat\b/g, 'GetScannerStatus'],
   // Internal Swarm tool & RPC names
   [/\blist_doc_sections\b/gi, 'guide section list'],
@@ -548,6 +550,11 @@ const PROTECTED_COMPOUND_WORDS = Object.freeze([
   'DataWedge',
   'StageNow',
   'OEMConfig',
+  'OEMinfo',
+  'AccessMgr',
+  'KeyMappingMgr',
+  'FileMgr',
+  'NuGet',
   'LinkOS',
   'WebView',
   'JavaScript',
@@ -640,6 +647,7 @@ const ADHOC_SHORT_QUESTION_LABELS = Object.freeze({
   'F-ebbdfb4fe37e': 'DW 15 · SetConfig',
   'F-cc5fb3b6b44f': 'EB 3.3 · ButtonBar',
   'F-8a904f40cccb': 'EMDK 14 · Barcode Crash',
+  'F-6625afe56a9d': 'EMDK .NET 9 · NuGet',
 });
 
 function deriveShortQuestionLabel(caseEntry, fullLabel) {
@@ -1258,8 +1266,9 @@ export function buildKnowledgeUniverseGraph(run, { workspaceSummary = null } = {
           .join('\n')
       : null;
 
+    // Spread orbits cleanly across 0.42..0.92 with Golden-Angle phyllotaxis (137.5 deg) so adjacent fixes never clump
     const orbitR = Number(
-      (ledger.length === 1 ? 0.44 : 0.3 + (idx / (ledger.length - 1)) * 0.42).toFixed(3)
+      (ledger.length === 1 ? 0.50 : 0.42 + (idx / (ledger.length - 1)) * 0.50).toFixed(3)
     );
     const caseNodeId = `case:${c.id}`;
     caseNodeIdByCaseId.set(c.id, caseNodeId);
@@ -1301,10 +1310,10 @@ export function buildKnowledgeUniverseGraph(run, { workspaceSummary = null } = {
       url: primaryGuideUrl,
       sourceUrl: isAdHoc ? null : c.forum_url || null,
       orbitR,
-      radius: disp.key === 'fixes' ? 0.056 : 0.048,
-      inclination: Number((((idx % 4) - 1.5) * 0.1).toFixed(3)),
-      ascNode: Number((idx * 0.85).toFixed(3)),
-      phase: Number(((idx / Math.max(1, ledger.length)) * Math.PI * 2 + 0.25).toFixed(3)),
+      radius: disp.key === 'fixes' ? 0.052 : 0.045,
+      inclination: Number((((idx % 5) - 2) * 0.085).toFixed(3)),
+      ascNode: Number(((idx * 1.17) % (Math.PI * 2)).toFixed(3)),
+      phase: Number(((idx * 2.3999632297 + 0.42) % (Math.PI * 2)).toFixed(3)),
       dispositionKey: disp.key,
       colorKey: disp.key,
       badgeLabel: disp.label,
