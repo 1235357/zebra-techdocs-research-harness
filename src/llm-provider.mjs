@@ -6,6 +6,8 @@ export const DEFAULT_CAMPUS_BASE_URL = 'https://generativelanguage.googleapis.co
 export const DEFAULT_UI_PRESET_ID = 'no_ai_key';
 export const PRIMARY_PROVIDER_PRESET_IDS = Object.freeze([
   'no_ai_key',
+  'step5_relay',
+  'stepfun_step5',
   'google_gemini',
   'openai_api',
 ]);
@@ -29,6 +31,27 @@ export const PROVIDER_PRESETS = Object.freeze({
     requiresTlsTrustNote: false,
     isExternalCloud: false,
     isOfflineMode: true,
+    isBuiltInRelay: false,
+  }),
+  step5_relay: Object.freeze({
+    id: 'step5_relay',
+    label: 'Built-in Step-5 Demo (No Key Needed · Relay)',
+    baseUrl: 'https://zebra-step5-relay.vercel.app/v1',
+    defaultModel: 'step-5',
+    requiresTlsTrustNote: false,
+    isExternalCloud: true,
+    isOfflineMode: false,
+    isBuiltInRelay: true,
+  }),
+  stepfun_step5: Object.freeze({
+    id: 'stepfun_step5',
+    label: 'StepFun Step-5 (Personal API Key)',
+    baseUrl: 'https://co.air-outer.com/v1',
+    defaultModel: 'step-5',
+    requiresTlsTrustNote: false,
+    isExternalCloud: true,
+    isOfflineMode: false,
+    isBuiltInRelay: false,
   }),
   google_gemini: Object.freeze({
     id: 'google_gemini',
@@ -38,6 +61,7 @@ export const PROVIDER_PRESETS = Object.freeze({
     requiresTlsTrustNote: false,
     isExternalCloud: true,
     isOfflineMode: false,
+    isBuiltInRelay: false,
   }),
   openai_api: Object.freeze({
     id: 'openai_api',
@@ -47,6 +71,7 @@ export const PROVIDER_PRESETS = Object.freeze({
     requiresTlsTrustNote: false,
     isExternalCloud: true,
     isOfflineMode: false,
+    isBuiltInRelay: false,
   }),
 });
 
@@ -63,6 +88,8 @@ export function isPermittedEndpointUrl(rawUrl) {
   }
   if (u.username || u.password || u.search || u.hash) return false;
   if (u.protocol === 'https:') {
+    if (u.hostname === 'zebra-step5-relay.vercel.app' && (!u.port || u.port === '443')) return true;
+    if (u.hostname === 'co.air-outer.com' && (!u.port || u.port === '443')) return true;
     if (u.hostname === 'api.openai.com' && (!u.port || u.port === '443')) return true;
     if (u.hostname === 'generativelanguage.googleapis.com' && (!u.port || u.port === '443')) return true;
     return false;
@@ -138,7 +165,11 @@ export function validateProviderConfig(input = {}) {
     timeoutMs,
     originPattern: `${u.protocol}//${u.hostname}/*`,
     isExternalCloud:
-      u.hostname === 'api.openai.com' || u.hostname === 'generativelanguage.googleapis.com',
+      u.hostname === 'zebra-step5-relay.vercel.app' ||
+      u.hostname === 'co.air-outer.com' ||
+      u.hostname === 'api.openai.com' ||
+      u.hostname === 'generativelanguage.googleapis.com',
+    isBuiltInRelay: u.hostname === 'zebra-step5-relay.vercel.app',
     isOfflineMode: false,
     requiresTlsTrustNote: false,
   };
