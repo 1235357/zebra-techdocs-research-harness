@@ -3,7 +3,7 @@
 
 export const DEFAULT_CAMPUS_MODEL = 'gemini-2.5-flash';
 export const DEFAULT_CAMPUS_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
-export const DEFAULT_UI_PRESET_ID = 'no_ai_key';
+export const DEFAULT_UI_PRESET_ID = 'step5_relay';
 export const PRIMARY_PROVIDER_PRESET_IDS = Object.freeze([
   'no_ai_key',
   'step5_relay',

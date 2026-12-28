@@ -1,7 +1,7 @@
 # Zebra TechDocs Assistant (`v1.2.0`)
 
 ![Version](https://img.shields.io/badge/version-v1.2.0-002FA7?style=flat-square)
-![CWS Pure ZIP](https://img.shields.io/badge/CWS_Pure-61_files_%C2%B7_943%2C476_B-2B6148?style=flat-square)
+![CWS Pure ZIP](https://img.shields.io/badge/CWS_Pure-61_files_%C2%B7_943%2C652_B-2B6148?style=flat-square)
 ![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-v1.1.0_Live_%C2%B7_v1.2.0_In_Review-2B6148?style=flat-square)
 ![Tests](https://img.shields.io/badge/tests-210%2F210_PASS-2B6148?style=flat-square)
 ![Local Storage](https://img.shields.io/badge/storage-%240%2Fmo_local_browser-2B6148?style=flat-square)
@@ -14,7 +14,7 @@
 
 ## Start immediately (no AI key required)
 
-1. Use Chrome `120+` in a profile permitted by your organization. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select this repository's [`src/`](src/) folder (or unzip [`techdocs-research-harness-v1.2.0-cws.zip`](techdocs-research-harness-v1.2.0-cws.zip), holding the exact same **61 files** byte-for-byte, `943,476` bytes, SHA-256 `91f73fb6342827b8217911c742fc8e2f5ebf12d843d61075a10fbb462a9a7824`; verify via [`SHA256SUMS`](SHA256SUMS)). Firefox `140+` MV3 package: [`techdocs-research-harness-v1.2.0-firefox.zip`](techdocs-research-harness-v1.2.0-firefox.zip) (`61` files, `943,561` bytes, SHA-256 `3cf760092da2c94e8da27ad5572d88f07f6ca46ff3664417cb1c3e9266315a7e`).
+1. Use Chrome `120+` in a profile permitted by your organization. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select this repository's [`src/`](src/) folder (or unzip [`techdocs-research-harness-v1.2.0-cws.zip`](techdocs-research-harness-v1.2.0-cws.zip), holding the exact same **61 files** byte-for-byte, `943,652` bytes, SHA-256 `5e5b2ced1fe6616096772e6865ce6001da2436947fc8207e5ab9b65347fe46dc`; verify via [`SHA256SUMS`](SHA256SUMS)). Firefox `140+` MV3 package: [`techdocs-research-harness-v1.2.0-firefox.zip`](techdocs-research-harness-v1.2.0-firefox.zip) (`61` files, `943,737` bytes, SHA-256 `1e579b89d33418d19b93bd67537c156e2cca42d7023b91f885bc9bbb8b591cc1`).
 2. Click the **Zebra TechDocs Assistant** toolbar icon (`Alt+Shift+Y`) to open `popup.html`:
    - On any `techdocs.zebra.com` tab, click **`Check Open Zebra Guide (No Key ? 10 Rules)`** ? optional host permission is requested inside your click gesture and the 10-rule linter runs immediately.
    - On any other tab, click **`Try Sample Check (No Key)`** to see real StageNow `mxJSON` + `Target URI` findings right inside the popup in `<20 ms`, or click **`? Run Local Swarm`** to auto-launch the live 6-agent zero-key Swarm.
