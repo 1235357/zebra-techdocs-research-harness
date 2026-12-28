@@ -2,7 +2,7 @@
 
 ![Version](https://img.shields.io/badge/version-v1.2.0-002FA7?style=flat-square)
 ![CWS Pure ZIP](https://img.shields.io/badge/CWS_Pure-61_files_%C2%B7_943%2C476_B-2B6148?style=flat-square)
-![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-v1.1.0_Pending_Review-002FA7?style=flat-square)
+![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-v1.1.0_Live_%C2%B7_v1.2.0_In_Review-2B6148?style=flat-square)
 ![Tests](https://img.shields.io/badge/tests-210%2F210_PASS-2B6148?style=flat-square)
 ![Local Storage](https://img.shields.io/badge/storage-%240%2Fmo_local_browser-2B6148?style=flat-square)
 
@@ -27,7 +27,7 @@
 - **Verification suite (`v1.2.0`):** **`210/210` Browser Harness unit tests**, **`120/120` Portal JS tests**, **`684/684` Python platform tests (PG 17.11 & 18.6)**, **`check_version_parity.py --expected 1.2.0`**, and real unpacked Chromium MV3 E2E PASS with zero console/page errors.
 - **Zero-key Instant Guide Check (`10` deterministic rules + Android 14+ advisory):** Catches unresolved Git merge-conflict markers (HTML body, `<head>`, `<table>`, and inline `var mxJSON` `<script>` blocks), broken `#anchor` links (`#example` vs `#examplecode`), Android 14+ `sendBroadcast()` samples omitting `sendOrderedBroadcast()`, return-type/key drift, edition mismatches, rolling `/latest/` links, ambiguous transfer direction, copy-pasted return descriptions, and retired archive links ? with zero false positives on clean DataWedge/EHS control pages.
 - **Paired live report (`v1.2.0`):** [Zebra TechDocs Report Portal](https://zebra-techdocs-practicum.vercel.app/) & [2-Page Executive Brief PDF](https://zebra-techdocs-practicum.vercel.app/document-reader/Zebra_Executive_Brief_2p.pdf) (`1,209,890` B, 44 links) ? defaults to **Mobile Computers & Tablets team scope**: **16** broken Mobile Computer portals (**182** pages, all **103** inline `mxJSON` JS crashes; +2 adjacent-org FYI portals `dcs` & `link-os` ? `18` / `217` / `5,377` markers site-wide), `llms.txt` & `llms-full.txt` HTTP `404`, `robots.txt` staging leak, `sitemap.xml` `4/58` portals, **124** broken-`#anchor` pages (`194` jumps), **239** live 404s (`134` linked), **`68/69` (`98.6%`)** `sendBroadcast()` pages missing `sendOrderedBroadcast()`, **70** Enterprise Browser `re2x` casing bugs, **30** EOL prerequisite pages, **905** confirmed Mobile Computing forum threads (`1,439` screened / `2,935` census), **`586/905` (`64.8%`)** omitting OS/device/SDK, **`26/26` (`100%`)** scan-key remap omitting `KeyMappingMgr`, **`28/35` (`80%`)** serial/MAC omitting `OEMinfo`, and **58** clean cited replies ready for review.
-- **Chrome Web Store status:** `v1.1.0` submitted and currently **`Pending review`** under Item ID [`fkjggallnfglobmgnmcjhhpbabpcdnbp`](https://chromewebstore.google.com/detail/techdocs-research-harness/fkjggallnfglobmgnmcjhhpbabpcdnbp) while `v1.2.0` ships offline immediately via GitHub Release & GitHub Pages.
+- **Chrome Web Store status:** `v1.1.0` is **`Published - public`** and **`v1.2.0`** (with Built-in Step-5 Vercel Relay) has been submitted and is **`Pending review`** under Item ID [`fkjggallnfglobmgnmcjhhpbabpcdnbp`](https://chromewebstore.google.com/detail/techdocs-research-harness/fkjggallnfglobmgnmcjhhpbabpcdnbp) while `v1.2.0` ships offline immediately via GitHub Release & GitHub Pages.
 
 | Instant Local Swarm & Live Steering (`v1.2.0`, 0 Keys) | Live Swarm Mention Replay Graph (`v1.2.0`) |
 | :--- | :--- |
@@ -42,7 +42,7 @@ Also see [`screenshots/popup-sample.png`](screenshots/popup-sample.png) (Toolbar
 - **Offline self-hosted typography (`font-src 'self'`):** Ships `Newsreader`, `Atkinson Hyperlegible Next`, and `Atkinson Hyperlegible Mono` variable `.woff2` files + OFL licenses locally with zero external CDN requests.
 - **Zero-wildcard HTTPS-only store manifest:** Optional host permissions are restricted strictly to `techdocs.zebra.com`, `developer.zebra.com`, `generativelanguage.googleapis.com`, and `api.openai.com`.
 - **Minimal permissions & RAM-only API keys:** Declares `"alarms"` solely as a local MV3 service-worker watchdog during active Swarm runs (zero notifications, zero background network calls). Optional API keys stay strictly in temporary browser session memory and are excluded from all exports.
-- **Privacy Policy (HTTPS Live):** [zebra-techdocs-practicum.vercel.app/privacy-policy](https://zebra-techdocs-practicum.vercel.app/privacy-policy) ? [Chrome Web Store listing (`v1.1.0` Pending Review)](https://chromewebstore.google.com/detail/techdocs-research-harness/fkjggallnfglobmgnmcjhhpbabpcdnbp).
+- **Privacy Policy (HTTPS Live):** [zebra-techdocs-practicum.vercel.app/privacy-policy](https://zebra-techdocs-practicum.vercel.app/privacy-policy) ? [Chrome Web Store listing (`v1.1.0` Live ? `v1.2.0` In Review)](https://chromewebstore.google.com/detail/techdocs-research-harness/fkjggallnfglobmgnmcjhhpbabpcdnbp).
 
 ## Source map (`61` exact CWS-pure files in `src/`)
 
