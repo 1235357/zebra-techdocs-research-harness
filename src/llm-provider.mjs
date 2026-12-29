@@ -759,6 +759,7 @@ export async function invokeChatCompletion({
     stream: false,
   };
   const hasQwenKwargs = /qwen/i.test(validated.model);
+  const hasStep5Effort = /\bstep-5\b/i.test(validated.model);
   const started = performance.now();
   let sentRequest = false;
 
@@ -780,6 +781,7 @@ export async function invokeChatCompletion({
 
   try {
     let stripQwenKwargs = false;
+    let stripStep5Effort = false;
     let stripTools = false;
     let response = null;
     let lastErrorBodyText = '';
@@ -788,6 +790,9 @@ export async function invokeChatCompletion({
       const payload = { ...basePayload };
       if (hasQwenKwargs && !stripQwenKwargs) {
         payload.chat_template_kwargs = { enable_thinking: false };
+      }
+      if (hasStep5Effort && !stripStep5Effort) {
+        payload.reasoning_effort = 'low';
       }
       if (hasTools && !stripTools) {
         payload.tools = tools;
@@ -803,6 +808,7 @@ export async function invokeChatCompletion({
         lastErrorBodyText = await readBoundedUtf8Prefix(response, 4096);
         const mentionsTools = /\b(?:tools?|tool_choice|functions?)\b/i.test(lastErrorBodyText);
         const mentionsQwen = /\b(?:chat_template_kwargs|enable_thinking)\b/i.test(lastErrorBodyText);
+        const mentionsEffort = /\breasoning_effort\b/i.test(lastErrorBodyText);
         const mentionsUnknown = /\bunknown\b|\bunrecognized\b|\bunsupported\b|\bextra\b/i.test(
           lastErrorBodyText
         );
@@ -813,6 +819,10 @@ export async function invokeChatCompletion({
         }
         if (hasTools && !stripTools && mentionsTools && !mentionsQwen) {
           stripTools = true;
+          continue;
+        }
+        if (hasStep5Effort && !stripStep5Effort && (mentionsEffort || (response.status === 400 && mentionsUnknown && !mentionsTools && !mentionsQwen))) {
+          stripStep5Effort = true;
           continue;
         }
         if (hasQwenKwargs && !stripQwenKwargs && (mentionsQwen || (response.status === 400 && (!mentionsTools || mentionsUnknown)))) {
