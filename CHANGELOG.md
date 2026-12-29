@@ -2,6 +2,12 @@
 
 All notable changes to **Zebra TechDocs Assistant** (`1235357/zebra-techdocs-research-harness`) are documented here.
 
+## [1.2.1] — 2026-12-29
+
+- Generalized extension (`TechDocs & Support Audit Assistant`) to audit any public `https://` documentation or developer forum page via MV3 `activeTab` + `scripting` or pasted URL/HTML, keeping Zebra TechDocs & Forum pre-loaded as the default preset.
+- Added 1-click `Load MDN Sample` button inside Custom Docs mode, explicit Built-in Step-5 Vercel relay vs. personal BYOK max-speed guidance, pure-DOM proportional SVG Outcome Bars & 3-column Pattern Mechanism Strips in Report & Replies, and clickable verified HTTPS links on custom-docs answers and exports.
+- Bumped manifest version to `1.2.1` over Chrome Web Store published `v1.2.0` (`220/220` unit tests PASS).
+
 ## [1.2.0] - 2026-12-27
 
 ### Added & Fixed
