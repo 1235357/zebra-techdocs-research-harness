@@ -2,6 +2,12 @@
 
 All notable changes to **Zebra TechDocs Assistant** (`1235357/zebra-techdocs-research-harness`) are documented here.
 
+## [1.2.2] (2026-12-29)
+
+- Preserved synchronous MV3 user-gesture activation on `#btn-inline-confirm-consent` before async storage writes, added bounded 4.5s timeout with immediate pending feedback and inline remediation (`Grant TechDocs Access & Retry` + 1-click `Use Open Tab / Custom URL Instead`), and added `onLateGrant` auto-recovery for slow approvals.
+- Replaced `Review Ready` on pre-loaded sample data with honest `Sample Ready (20)` vs. `Run Complete`, promoted Settings 3-Layer Diagnostics (`L1`/`L2`/`L3`) outside collapsed `<details>`, switched custom docs mode to a 2-option segmented switcher (`Zebra Docs Preset` | `Any Open Tab / URL`), added Knowledge Map center hub exclusion preventing floating-label overlap, and removed decorative emojis and em-dashes.
+- Verified `226/226` Browser Harness unit tests PASS. Chrome Web Store: v1.2.0 Published · v1.2.1 in review · v1.2.2 on GitHub Release.
+
 ## [1.2.1] — 2026-12-29
 
 - Generalized extension (`TechDocs & Support Audit Assistant`) to audit any public `https://` documentation or developer forum page via MV3 `activeTab` + `scripting` or pasted URL/HTML, keeping Zebra TechDocs & Forum pre-loaded as the default preset.
